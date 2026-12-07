@@ -589,6 +589,11 @@ export default async (req: Request, context: Context) => {
       if (method === "PUT") {
         if (existing.cancelled) return fail("Essa reserva foi cancelada e não pode ser alterada.", 403)
         if (finished) return fail("Essa estadia já terminou e não pode ser alterada.", 403)
+        // estadia em andamento: a entrada fica como está e a saída não pode ir para antes de hoje
+        if (existing.checkIn < todayBR()) {
+          if (body.checkIn !== existing.checkIn) return fail("A estadia já começou: a data de entrada não pode ser alterada. Mude só a saída.")
+          if (String(body.checkOut || "") < todayBR()) return fail("A saída de uma estadia em andamento não pode ser antes de hoje.")
+        }
         const v = await validateBooking(body, cfg, id, me.role)
         if (v.error) return fail(v.error)
         const rate = existing.rate ?? cfg.dailyRate
