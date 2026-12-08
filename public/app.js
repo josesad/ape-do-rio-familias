@@ -925,8 +925,9 @@ function openDetail(id){
         <button class="btn full" id="payOk">${ic("check",18,2.2)}Confirmar ${moneyS(b.amount)}</button></div>`):""}
     ${b.cancelled?`
       ${isAdmin()?`<button class="btn danger full" id="dDel">${ic("trash",18)}Excluir reserva e cobrança</button>`:""}`
-    :S.me&&st==="past"?`<p class="muted" style="display:flex;gap:6px;align-items:center">${ic("lock",16)}Estadia concluída: faz parte do histórico e não pode ser alterada.</p>
-      ${isAdmin()?`<button class="btn danger full" id="dDel">${ic("trash",18)}Excluir do histórico</button>`:""}`
+    :S.me&&st==="past"?`<p class="muted" style="display:flex;gap:6px;align-items:center">${ic("info",16)}Estadia concluída: ainda dá para corrigir entrada, saída e família (por exemplo, se ficaram mais um dia).</p>
+      <div class="actions"><button class="btn ghost" id="dEdit">${ic("edit",18)}Editar</button>
+      ${isAdmin()?`<button class="btn danger" id="dDel">${ic("trash",18)}Excluir do histórico</button>`:""}</div>`
     :S.me?`<div class="actions">
       <button class="btn ghost" id="dEdit">${ic("edit",18)}Editar</button>
       <button class="btn danger" id="dCancel">${ic("x",18)}Cancelar</button>
@@ -1051,9 +1052,9 @@ function openBooking(b=null,startDay=null){
   $$("[data-fam]").forEach(btn=>btn.onclick=()=>{famId=btn.dataset.fam;$("#fFam").classList.remove("invalid");$$("[data-fam]").forEach(x=>x.classList.toggle("on",x===btn));fill();calc()});
   /* calendário do período: 1º toque = entrada, 2º toque = saída */
   /* datas passadas bloqueadas para todos (ao editar estadia em andamento, mantém a entrada original) */
-  /* estadia em andamento: a entrada (já passada) fica fixa e só se escolhe a nova saída (a partir de hoje) */
-  const ongoing=!!b&&b.checkIn<today()&&b.checkOut>today();
-  const minDay=ongoing?today():b&&b.checkIn<today()?b.checkIn:today();
+  /* nova reserva: só de hoje em diante. Editando (futura, em andamento ou concluída): qualquer dia,
+     inclusive passado (chegou depois, saiu depois etc.) */
+  const minDay=b?"":today();
   /* dias ocupados → família que reservou (para pintar na cor dela) */
   const busy=new Map();
   if(!S.config.allowOverlap) S.bookings.forEach(x=>{if(b&&x.id===b.id)return;for(let d=x.checkIn;d<x.checkOut;d=addDays(d,1))busy.set(d,x.familyId)});
@@ -1061,13 +1062,13 @@ function openBooking(b=null,startDay=null){
   /* nova reserva aberta já com uma data que está ocupada (ex.: tocando no calendário): começa sem período */
   if(!b&&rpSel.a){let hit=busy.has(rpSel.a);if(rpSel.b)for(let d=rpSel.a;d<rpSel.b&&!hit;d=addDays(d,1))hit=busy.has(d);
     if(hit){rpSel={a:"",b:""};$("#bkIn").value="";$("#bkOut").value="";rpMsg="O dia escolhido já está reservado. Toque em um dia livre para a entrada."}}
-  const f0=parse(ongoing?today():rpSel.a||data.checkIn||today());let rpM={y:f0.getFullYear(),m:f0.getMonth()};
+  const f0=parse(rpSel.a||data.checkIn||today());let rpM={y:f0.getFullYear(),m:f0.getMonth()};
   const drawRP=()=>{
     const {y,m}=rpM,first=new Date(y,m,1),days=new Date(y,m+1,0).getDate(),t=today();
     const title=first.toLocaleDateString("pt-BR",{month:"long"});
     let cells="";for(let i=0;i<first.getDay();i++)cells+=`<span class="rp-d out"></span>`;
     /* depois de escolher a entrada: dias além do limite de diárias ficam travados */
-    const tooFar=s=>{if(!rpSel.a||(rpSel.b&&!ongoing)||s<=rpSel.a||s<=today())return false;const r=maxNightsFor(rpSel.a,s,false);return r.max>0&&nights(rpSel.a,s)>r.max};
+    const tooFar=s=>{if(!rpSel.a||rpSel.b||s<=rpSel.a)return false;const r=maxNightsFor(rpSel.a,s,false);return r.max>0&&nights(rpSel.a,s)>r.max};
     for(let dd=1;dd<=days;dd++){
       const s=`${y}-${pad(m+1)}-${pad(dd)}`,{a,b:z}=rpSel,off=s<minDay||tooFar(s);
       const bf=busy.get(s),prevB=busy.get(addDays(s,-1)),nextB=busy.get(addDays(s,1)),wd=(first.getDay()+dd-1)%7;
@@ -1079,7 +1080,7 @@ function openBooking(b=null,startDay=null){
     const nm=n=>n?plural(n,"diária"):"";
     const sum=rpSel.a?`<div class="rp-sum"><div><small>Entrada</small><b>${dmw(rpSel.a)}</b></div><div><small>Saída</small><b>${rpSel.b?dmw(rpSel.b):"—"}</b></div></div>`:"";
     const lastOut=()=>{let d=rpSel.a,last=null;for(let i=0;i<70;i++){d=addDays(d,1);const r=maxNightsFor(rpSel.a,d,false);if(r.max>0&&nights(rpSel.a,d)>r.max)break;last=d}return last};
-    const hint=rpMsg||(ongoing?`Estadia em andamento: a entrada (${dm(rpSel.a)}) fica mantida. Toque no novo dia de saída${(()=>{const l=lastOut();return l?` (até ${dm(l)})`:""})()}. Hoje: ${nm(nights(rpSel.a,rpSel.b))}.`:!rpSel.a?"Toque no dia de entrada.":!rpSel.b?`Agora toque no dia de saída${(()=>{const l=lastOut();return l?` (até ${dm(l)})`:""})()}.`:`${nm(nights(rpSel.a,rpSel.b))} · toque em outro dia para recomeçar.`);
+    const hint=rpMsg||(!rpSel.a?"Toque no dia de entrada.":!rpSel.b?`Agora toque no dia de saída${(()=>{const l=lastOut();return l?` (até ${dm(l)})`:""})()}.`:`${nm(nights(rpSel.a,rpSel.b))} · toque em outro dia para recomeçar.`);
     $("#rp").innerHTML=`${sum}
       <div class="rp-head"><button type="button" class="ibtn" id="rpPrev" aria-label="Mês anterior">${ic("left",16)}</button>
         <b>${title[0].toUpperCase()+title.slice(1)} ${y}</b>
@@ -1094,12 +1095,7 @@ function openBooking(b=null,startDay=null){
   };
   const pickRP=s=>{
     rpMsg="";
-    if(ongoing){
-      if(s<today()||s<=rpSel.a)return;
-      let clash=false;for(let d=rpSel.a;d<s;d=addDays(d,1))if(busy.has(d)){clash=true;break}
-      if(clash){rpMsg="O período passa por dias já reservados. Escolha uma saída antes deles.";drawRP();return}
-      rpSel.b=s;
-    }else if(!rpSel.a||rpSel.b||s<=rpSel.a){
+    if(!rpSel.a||rpSel.b||s<=rpSel.a){
       if(busy.has(s)){rpMsg=`Esse dia já está reservado para ${esc(fam(busy.get(s)).name)}. Escolha outro dia de entrada.`;drawRP();return}
       rpSel={a:s,b:""};
     }else{

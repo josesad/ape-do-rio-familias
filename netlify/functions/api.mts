@@ -257,14 +257,9 @@ async function validateBooking(input: any, cfg: AppConfig, ignoreId: string | un
   const nights = nightsBetween(input.checkIn, input.checkOut)
   if (nights < 1) return { error: "A saída precisa ser depois da entrada (mínimo 1 diária)." }
   if (nights > 60) return { error: "Estadia máxima de 60 diárias." }
-  // Datas passadas: ninguém marca (nem o admin). Ao editar uma estadia em andamento,
-  // a entrada original (já passada) pode ser mantida.
-  let keepIn = false
-  if (ignoreId) {
-    const old = (await store().get(`bookings/${ignoreId}`, { type: "json" })) as Booking | null
-    keepIn = !!old && old.checkIn === input.checkIn
-  }
-  if (input.checkIn < todayBR() && !keepIn) return { error: "Não é possível marcar em datas passadas. Escolha uma entrada a partir de hoje." }
+  // Datas passadas: nova reserva não pode (nem o admin). Ao editar uma reserva (futura, em andamento
+  // ou já concluída), entrada e saída podem ser corrigidas para qualquer dia, inclusive passado.
+  if (!ignoreId && input.checkIn < todayBR()) return { error: "Não é possível marcar em datas passadas. Escolha uma entrada a partir de hoje." }
   // Duração máxima (vale para qualquer estadia, com ou sem feriado):
   // janeiro e julho → até maxNightsPeak diárias; demais meses → até maxNightsCommon.
   {
@@ -588,12 +583,7 @@ export default async (req: Request, context: Context) => {
 
       if (method === "PUT") {
         if (existing.cancelled) return fail("Essa reserva foi cancelada e não pode ser alterada.", 403)
-        if (finished) return fail("Essa estadia já terminou e não pode ser alterada.", 403)
-        // estadia em andamento: a entrada fica como está e a saída não pode ir para antes de hoje
-        if (existing.checkIn < todayBR()) {
-          if (body.checkIn !== existing.checkIn) return fail("A estadia já começou: a data de entrada não pode ser alterada. Mude só a saída.")
-          if (String(body.checkOut || "") < todayBR()) return fail("A saída de uma estadia em andamento não pode ser antes de hoje.")
-        }
+        // futura, em andamento ou já concluída: todas podem ser corrigidas
         const v = await validateBooking(body, cfg, id, me.role)
         if (v.error) return fail(v.error)
         const rate = existing.rate ?? cfg.dailyRate
