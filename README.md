@@ -35,6 +35,7 @@ Sistema de agendamento do apartamento no Rio para as famílias (Maria José, Ân
 ## Réveillon (Ano Novo)
 - Sequência fixa entre as famílias (padrão: Ângela → Aloísio → Maria José → Cleia → recomeça), a partir do Réveillon 2025→2026 (Ângela).
 - Só a família da vez pode marcar uma estadia que inclua a noite de 31/12. Quem não vai, perde a vez (a sequência anda todo ano).
+- A estadia do Réveillon (qualquer uma que inclua a noite de 31/12) é a **vaga garantida** da família: **não conta** no limite de marcações em aberto, nem é barrada por ele. É uma reserva só, que pode ter até **10 diárias somando os dois anos** (o limite de 6 em janeiro não vale para ela). As diárias contam nos dias de cada ano: 29/12 a 06/01 = 3 diárias no ano que termina + 5 no ano que começa.
 - Ir fora da ordem só com **troca registrada** (admin ou editor, no quadro do Réveillon do Painel). O admin pode desfazer trocas.
 - O quadro do Réveillon (vez do ano, histórico, sequência e trocas) é visível para todos, inclusive sem login.
 - Ordem e ano de referência editáveis em Ajustes → Sequência do Réveillon.

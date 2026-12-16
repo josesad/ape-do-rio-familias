@@ -163,14 +163,19 @@ const bookingsOn=s=>S.bookings.filter(b=>b.checkIn<=s&&s<b.checkOut);
    Cada família pode ter até maxCommon marcações EM ABERTO de tempo comum e até maxHoliday
    de feriado. A vaga é liberada quando a estadia termina (passa o dia da saída). */
 const isHolBooking=b=>holBetween(b.checkIn,b.checkOut).length>0;
+/* estadia do Réveillon (inclui a noite de 31/12): vaga garantida da família da vez, fora da conta de marcações */
+const isNYStay=(a,b)=>{for(let y=+a.slice(0,4);y<=+b.slice(0,4);y++){const d=`${y}-12-31`;if(a<=d&&d<b)return true}return false};
+const isNYBooking=b=>isNYStay(b.checkIn,b.checkOut);
 const limits=()=>({total:S.config.maxTotal??2,common:S.config.maxCommon??2,hol:S.config.maxHoliday??2});
 function openOf(famId,ignoreId){
-  const t=today(),bs=S.bookings.filter(b=>b.familyId===famId&&b.id!==ignoreId&&b.checkOut>t);
+  const t=today(),bs=S.bookings.filter(b=>b.familyId===famId&&b.id!==ignoreId&&b.checkOut>t&&!isNYBooking(b));
   return{all:bs,common:bs.filter(b=>!isHolBooking(b)),hol:bs.filter(isHolBooking)};
 }
-/* duração máxima (qualquer estadia, com ou sem feriado): janeiro e julho → maxNightsPeak; demais meses → maxNightsCommon */
+/* duração máxima (qualquer estadia, com ou sem feriado): Réveillon → maxNightsCommon somando os dois anos;
+   janeiro e julho → maxNightsPeak; demais meses → maxNightsCommon */
 function touchesPeak(a,b){for(let d=a;d<b;d=addDays(d,1)){const m=+d.slice(5,7);if(m===1||m===7)return true}return false}
 function maxNightsFor(a,b,isHol){
+  if(isNYStay(a,b)) return{max:S.config.maxNightsCommon??10,why:"Réveillon"};
   if(touchesPeak(a,b)) return{max:S.config.maxNightsPeak??6,why:"janeiro e julho"};
   return{max:S.config.maxNightsCommon??10,why:"demais meses"};
 }
@@ -434,7 +439,7 @@ function renderPainel(v){
         <div class="h n">Família</div><div class="h c">Reservas no total</div><div class="h c">Futuras em aberto</div><div class="h c">Dias em ${t.slice(0,4)}</div><div class="h c">Dias em ${+t.slice(0,4)+1}</div>
         ${rows}
       </div>
-      <p class="muted" style="display:flex;gap:6px;align-items:flex-start">${ic("info",16)}<span>Cada família pode ter até ${limits().total||"∞"} marcações futuras em aberto (no máximo ${limits().common||"∞"} de tempo comum e ${limits().hol||"∞"} de feriado). A vaga é liberada quando a estadia termina. Cada estadia pode ter até ${(S.config.maxNightsCommon??10)||"∞"} diárias (${(S.config.maxNightsPeak??6)||"∞"} em janeiro e julho).${maxDaysYear()>0?` No ano, cada família pode usar até ${maxDaysYear()} dias (diárias); ao chegar nesse total, não marca mais naquele ano. A contagem de cada ano é separada: as diárias são somadas no ano em que caem, e o total zera quando o ano vira.`:""}</span></p>
+      <p class="muted" style="display:flex;gap:6px;align-items:flex-start">${ic("info",16)}<span>Cada família pode ter até ${limits().total||"∞"} marcações futuras em aberto (no máximo ${limits().common||"∞"} de tempo comum e ${limits().hol||"∞"} de feriado). A vaga é liberada quando a estadia termina. Cada estadia pode ter até ${(S.config.maxNightsCommon??10)||"∞"} diárias (${(S.config.maxNightsPeak??6)||"∞"} em janeiro e julho). A estadia do Réveillon é a vaga garantida da família da vez: não conta no limite de marcações e pode ter até ${(S.config.maxNightsCommon??10)||"∞"} diárias somando os dois anos.${maxDaysYear()>0?` No ano, cada família pode usar até ${maxDaysYear()} dias (diárias); ao chegar nesse total, não marca mais naquele ano. A contagem de cada ano é separada: as diárias são somadas no ano em que caem, e o total zera quando o ano vira.`:""}</span></p>
     </section>
     <section class="sec">
       <div class="sec-head"><h2>Próximas estadias</h2><button class="link" data-go="reservas">Ver todas ${ic("right",16)}</button></div>
@@ -911,7 +916,7 @@ function openDetail(id){
       ${row("Situação",b.cancelled?`<span class="pill bad">Cancelada</span>`:st==="now"?"Hospedados agora":st==="past"?"Concluída":"Agendada")}
       ${b.cancelled?row("Cancelada em",`${dm(b.cancelledAt.slice(0,10))} · ${b.cancelDays?`${plural(b.cancelDays,"dia")} antes`:"no início"}`):""}
       ${b.cancelled&&b.cancelledBy?row("Cancelada por",esc(b.cancelledBy)):""}
-      ${row("Tipo",isHolBooking(b)?"Feriado":"Tempo comum")}
+      ${row("Tipo",isNYBooking(b)?"Réveillon (vaga garantida, fora do limite de marcações)":isHolBooking(b)?"Feriado":"Tempo comum")}
       ${row("Feriados",esc(holBetween(b.checkIn,b.checkOut).map(x=>`${x.short} (${dm(x.date)})`).join(", ")))}
       ${row("Marcada por",esc(b.createdByName))}
     </dl>
@@ -993,14 +998,14 @@ function openBooking(b=null,startDay=null){
     const hs=n>0?holBetween($("#bkIn").value,$("#bkOut").value):[];
     $("#bkHol").classList.toggle("hidden",!hs.length);
     $("#bkHol").innerHTML=hs.length?ic("star",18,2)+`<span>Inclui ${hs.length>1?"feriados":"feriado"}: ${esc(hs.map(x=>`${x.short} (${dm(x.date)})`).join(", "))}</span>`:"";
-    const qBlocked=rules(n>0?(hs.length>0):null);
+    const qBlocked=rules(n>0?(hs.length>0):null,n>0&&isNYStay(vi,vo));
     /* duração máxima */
     const lEl=$("#bkLen"),hint=$("#bkLenHint");let lBlocked=false;
     if(n>0){const r=maxNightsFor(vi,vo,hs.length>0);
-      hint.textContent=r.max>0?`Máximo de ${r.max} diárias${r.why==="janeiro e julho"?" em janeiro e julho":""}.`:"";
+      hint.textContent=r.max>0?`Máximo de ${r.max} diárias${r.why==="janeiro e julho"?" em janeiro e julho":r.why==="Réveillon"?" no Réveillon, somando os dois anos":""}.`:"";
       lBlocked=r.max>0&&n>r.max;
       lEl.classList.toggle("hidden",!lBlocked);
-      if(lBlocked) lEl.innerHTML=ic("info",18,2)+`<span>${r.why==="janeiro e julho"?"Em janeiro e julho a":"A"} estadia pode ter no máximo ${r.max} diárias. Esta tem ${n}. Escolha uma saída mais cedo.</span>`;
+      if(lBlocked) lEl.innerHTML=ic("info",18,2)+`<span>${r.why==="janeiro e julho"?"Em janeiro e julho a":r.why==="Réveillon"?"No Réveillon a":"A"} estadia pode ter no máximo ${r.max} diárias. Esta tem ${n}. Escolha uma saída mais cedo.</span>`;
     }else{hint.textContent="";lEl.classList.add("hidden")}
     /* Réveillon: só a família da vez */
     const nyEl=$("#bkNY");let nyBlocked=false;
@@ -1032,9 +1037,13 @@ function openBooking(b=null,startDay=null){
     el.classList.remove("hidden");
   };
   /* vagas da família e aviso da regra de marcações */
-  const rules=isHol=>{
+  const rules=(isHol,isNY)=>{
     const qEl=$("#bkQuota"),wEl=$("#bkRule"),L=limits();
     if(!famId){qEl.classList.add("hidden");wEl.classList.add("hidden");return false}
+    /* Réveillon: vaga garantida, não conta nem é barrada pelo limite de marcações */
+    if(isNY){qEl.classList.add("hidden");wEl.classList.remove("hidden");
+      wEl.innerHTML=ic("star",18,2)+`<span>Estadia do Réveillon: é a vaga garantida da família e não conta no limite de marcações. As diárias contam nos dias de cada ano (parte em um ano, parte no outro).</span>`;
+      return false}
     const o=openOf(famId,b?.id),cf=L.common>0&&o.common.length>=L.common,hf=L.hol>0&&o.hol.length>=L.hol,tf=L.total>0&&o.all.length>=L.total;
     qEl.classList.remove("hidden");
     qEl.innerHTML=`<span class="muted" style="align-self:center">Em aberto:</span><span class="qchip ${tf?"full":""}">Total ${quotaTxt(o.all.length,L.total)}</span><span class="qchip ${cf?"full":""} ${isHol===false?"cur":""}">Tempo comum ${quotaTxt(o.common.length,L.common)}</span><span class="qchip ${hf?"full":""} ${isHol===true?"cur":""}">Feriados ${quotaTxt(o.hol.length,L.hol)}</span>${(()=>{const y=+($("#bkIn").value||today()).slice(0,4),u=daysUsed(famId,y,b?.id),m=maxDaysYear();return m>0?`<span class="qchip ${u>=m?"full":""}">Dias em ${y} ${quotaTxt(u,m)}</span>`:""})()}`;
