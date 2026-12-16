@@ -260,9 +260,18 @@ async function validateBooking(input: any, cfg: AppConfig, ignoreId: string | un
   // Datas passadas: nova reserva não pode (nem o admin). Ao editar uma reserva (futura, em andamento
   // ou já concluída), entrada e saída podem ser corrigidas para qualquer dia, inclusive passado.
   if (!ignoreId && input.checkIn < todayBR()) return { error: "Não é possível marcar em datas passadas. Escolha uma entrada a partir de hoje." }
+  // Réveillon: estadia que inclui a noite de 31/12 é a vaga garantida da família da vez.
+  // Ela NÃO conta no limite de marcações em aberto (nem bloqueia, nem ocupa vaga),
+  // mas as diárias contam normalmente no limite de cada ano (parte em um ano, parte no outro).
+  const isNY = nyYearsIn(input.checkIn, input.checkOut).length > 0
   // Duração máxima (vale para qualquer estadia, com ou sem feriado):
+  // Réveillon → até maxNightsCommon somando os dois anos (o limite de janeiro não se aplica);
   // janeiro e julho → até maxNightsPeak diárias; demais meses → até maxNightsCommon.
-  {
+  if (isNY) {
+    const max = cfg.maxNightsCommon ?? 10
+    if (max > 0 && nights > max)
+      return { error: `A estadia do Réveillon pode ter no máximo ${max} diárias (somando os dois anos). Esta tem ${nights}.` }
+  } else {
     const peak = touchesPeak(input.checkIn, input.checkOut)
     const max = peak ? cfg.maxNightsPeak ?? 6 : cfg.maxNightsCommon ?? 10
     if (max > 0 && nights > max)
@@ -325,10 +334,12 @@ async function validateBooking(input: any, cfg: AppConfig, ignoreId: string | un
 
   // Regra de marcações: cada família pode ter até N marcações EM ABERTO de tempo comum
   // e até N de feriado. Quando a estadia termina (passa o dia da saída), a vaga é liberada.
-  if (input.checkOut > todayBR()) {
+  // A estadia do Réveillon fica fora dessa conta (é garantida pela sequência).
+  if (input.checkOut > todayBR() && !isNY) {
+    const notNY = (b: Booking) => nyYearsIn(b.checkIn, b.checkOut).length === 0
     // limite TOTAL de marcações futuras em aberto (tempo comum + feriado)
     const maxTotal = cfg.maxTotal ?? 2
-    const openAll = all.filter((b) => b.id !== ignoreId && b.familyId === fam.id && b.checkOut > todayBR())
+    const openAll = all.filter((b) => b.id !== ignoreId && b.familyId === fam.id && b.checkOut > todayBR() && notNY(b))
     if (maxTotal > 0 && openAll.length >= maxTotal) {
       const list = openAll.map((b) => `${br(b.checkIn)} a ${br(b.checkOut)}`).join(" e ")
       const free = openAll.map((b) => b.checkOut).sort()[0]
@@ -337,7 +348,7 @@ async function validateBooking(input: any, cfg: AppConfig, ignoreId: string | un
     const isHol = hasHoliday(input.checkIn, input.checkOut)
     const limit = isHol ? cfg.maxHoliday ?? 2 : cfg.maxCommon ?? 2
     if (limit > 0) {
-      const open = all.filter((b) => b.id !== ignoreId && b.familyId === fam.id && b.checkOut > todayBR() && hasHoliday(b.checkIn, b.checkOut) === isHol)
+      const open = all.filter((b) => b.id !== ignoreId && b.familyId === fam.id && b.checkOut > todayBR() && notNY(b) && hasHoliday(b.checkIn, b.checkOut) === isHol)
       if (open.length >= limit) {
         const kind = isHol ? "feriado" : "tempo comum"
         const list = open.map((b) => `${br(b.checkIn)} a ${br(b.checkOut)}`).join(" e ")
