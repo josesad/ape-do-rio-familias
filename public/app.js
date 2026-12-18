@@ -465,11 +465,16 @@ function renderCalendario(v){
     const d=new Date(start);d.setDate(start.getDate()+i);
     const s=ymd(d),inM=d.getMonth()===m,dow=d.getDay();
     const stays=bookingsOn(s),hs=holOn(s);
-    const bars=stays.slice(0,2).map(b=>{
-      const isS=b.checkIn===s||dow===0, isE=addDays(s,1)===b.checkOut||dow===6;
+    /* dia da saída: prolongamento pontilhado na cor da família (sai nesse dia, a diária não conta) */
+    const outs=S.bookings.filter(b=>b.checkOut===s),items=[...outs.map(b=>({b,out:true})),...stays.map(b=>({b,out:false}))];
+    const bars=items.slice(0,2).map(({b,out})=>{
       const f=fam(b.familyId);
+      if(out){const isS=dow===0;
+        return `<div class="bar out ${isS?"s":""}" style="--fc:${f.color}" title="Saída de ${esc(f.name)}"><span>${isS?esc(f.name.split(" ")[0])+" · ":""}saída</span></div>`}
+      /* última diária sem fim arredondado: continua no pontilhado do dia da saída (exceto no sábado, fim da linha) */
+      const isS=b.checkIn===s||dow===0, isE=dow===6;
       return `<div class="bar ${isS?"s":""} ${isE?"e":""}" style="--fc:${f.color}">${isS?esc(f.name.split(" ")[0]):"&nbsp;"}</div>`;
-    }).join("")+(stays.length>2?`<div class="more">+${stays.length-2}</div>`:"");
+    }).join("")+(items.length>2?`<div class="more">+${items.length-2}</div>`:"");
     const hol=hs.length&&inM?`<span class="hname">${esc(hs[0].short)}</span>`:"";
     cells+=`<button class="day ${inM?"":"out"} ${s<t?"past":""} ${s===t?"today":""} ${hs.length&&inM?"hol":""} ${hs.some(x=>x.top)&&inM?"top":""}" data-day="${s}" aria-label="${dmw(s)}${hs.length?" · "+esc(hs[0].name):""}"><span class="n num">${d.getDate()}</span>${bars}${hol}</button>`;
   }
