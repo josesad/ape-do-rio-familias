@@ -177,8 +177,12 @@ main{max-width:880px;margin:0 auto;padding:16px 16px 8px;display:flex;flex-direc
 .bar.e{margin-right:0;border-radius:0 5px 5px 0}
 .bar.s.e{border-radius:5px}
 .day.past .bar{opacity:.55}
+/* dia da saída: prolongamento pontilhado */
+.bar.out{width:62%;margin-right:0;background:color-mix(in srgb,var(--fc) 7%,var(--surface));border:1.5px dashed var(--fc);border-left:0;border-radius:0 5px 5px 0;line-height:15px;font-weight:600;font-size:9.5px;color:color-mix(in srgb,var(--fc) 55%,var(--ink))}
+.bar.out.s{margin-left:0;border-left:1.5px dashed var(--fc);border-radius:5px;width:75%}
+.bar.out span{display:none}
 .more{font-size:10px;color:var(--ink-3);font-weight:700;padding-left:2px}
-@media(min-width:820px){.day{min-height:92px;padding:7px 6px}.bar{font-size:12px;height:21px;line-height:21px;margin:0 -7px 0 -6px}}
+@media(min-width:820px){.day{min-height:92px;padding:7px 6px}.bar{font-size:12px;height:21px;line-height:21px;margin:0 -7px 0 -6px}.bar.out{line-height:18px;font-size:11px}.bar.out span{display:inline}}
 .day.hol{background:var(--hol-bg)}
 .day.hol.top{background:var(--hol-top)}
 .day.hol .n{color:var(--hol)}
