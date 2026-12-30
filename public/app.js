@@ -12,6 +12,7 @@ const IC={
   list:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r=".8"/><circle cx="4.5" cy="12" r=".8"/><circle cx="4.5" cy="18" r=".8"/>',
   wallet:'<path d="M4 7.5V18a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1v-3"/><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H17v2.5"/><path d="M4 7.5h15a1 1 0 0 1 1 1V12h-3.5a2 2 0 0 0 0 4H20"/>',
   sliders:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+  swap:'<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
   minus:'<path d="M5 12h14"/>',
   login:'<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="m10 16 4-4-4-4M14 12H4"/>',
@@ -29,7 +30,6 @@ const IC={
   lock:'<rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
   bed:'<path d="M3 18V6M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.6"/>',
-  people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',
   star:'<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
   /* ícones das despesas */
   ac:'<rect x="2.5" y="5" width="19" height="9" rx="2"/><path d="M6 11h12M8 17.5l-1 2.5M12 17.5V20M16 17.5l1 2.5"/>',
@@ -129,12 +129,12 @@ const _hc={};
 function holidaysOfYear(y){
   if(_hc[y]) return _hc[y];
   const L=[],e=easter(y);
-  const add=(m,d,name,short,type,top)=>L.push({date:`${y}-${pad(m)}-${pad(d)}`,name,short,type,top:!!top});
-  const rel=(n,name,short,type,top)=>{const d=new Date(e);d.setDate(d.getDate()+n);L.push({date:ymd(d),name,short,type,top:!!top})};
-  add(1,1,"Ano Novo (Confraternização Universal)","Ano Novo","nacional",true);
+  const add=(m,d,name,short,type)=>L.push({date:`${y}-${pad(m)}-${pad(d)}`,name,short,type});
+  const rel=(n,name,short,type)=>{const d=new Date(e);d.setDate(d.getDate()+n);L.push({date:ymd(d),name,short,type})};
+  add(1,1,"Ano Novo","Ano Novo","nacional");
   add(1,20,"São Sebastião, padroeiro do Rio","S. Sebastião","rio");
-  rel(-48,"Carnaval (segunda-feira)","Carnaval","carnaval",true);
-  rel(-47,"Carnaval (terça-feira)","Carnaval","carnaval",true);
+  rel(-48,"Carnaval (segunda-feira)","Carnaval","carnaval");
+  rel(-47,"Carnaval (terça-feira)","Carnaval","carnaval");
   rel(-46,"Quarta-feira de Cinzas","Cinzas","facultativo");
   rel(-2,"Sexta-feira Santa","Sexta Santa","nacional");
   rel(0,"Páscoa","Páscoa","data");
@@ -147,9 +147,9 @@ function holidaysOfYear(y){
   add(11,2,"Finados","Finados","nacional");
   add(11,15,"Proclamação da República","República","nacional");
   add(11,20,"Dia da Consciência Negra","Consc. Negra","nacional");
-  add(12,24,"Véspera de Natal","Véspera","data",true);
-  add(12,25,"Natal","Natal","nacional",true);
-  add(12,31,"Réveillon (véspera de Ano Novo)","Réveillon","data",true);
+  add(12,24,"Véspera de Natal","Véspera","data");
+  add(12,25,"Natal","Natal","nacional");
+  add(12,31,"Réveillon (véspera de Ano Novo)","Réveillon","data");
   return _hc[y]=L.sort((a,b)=>a.date.localeCompare(b.date));
 }
 const holOn=s=>holidaysOfYear(+s.slice(0,4)).filter(x=>x.date===s);
@@ -225,11 +225,14 @@ function newYearSection(){
       <span class="nm"><i class="dot"></i><span>${esc(fo.name)}</span>${s?`<span class="pill hot" title="Troca registrada">troca</span>`:""}</span>
       <span class="ny-side">${st}</span></div>`);
   }
-  const swaps=ny.swaps.map(s=>`<div class="ny-swap">${ic("undo",16)}<span><b>${nyLabel(s.a)}</b> ↔ <b>${nyLabel(s.b)}</b>: ${esc(fam(s.famA).name)} e ${esc(fam(s.famB).name)} trocaram${s.by?` · por ${esc(s.by)}`:""}</span>${isAdmin()?`<button class="btn danger sm" data-unswap="${s.id}">Desfazer</button>`:""}</div>`).join("");
-  const seq=ny.order.map(id=>esc(fam(id).name)).join(" → ");
+  /* cada família no bloco da sua cor, com o Réveillon que passou a ser dela (famA era a dona de "a" e ficou com "b") */
+  const lado=(id,y)=>`<div class="ny-lado" style="--fc:${fam(id).color}"><b><i class="dot"></i><span>${esc(fam(id).name)}</span></b><span>ficou com</span><span class="num">${nyLabel(y)}</span></div>`;
+  const swaps=ny.swaps.map(s=>`<div class="ny-swap"><div class="ny-par">${lado(s.famA,s.b)}${ic("swap",16,2)}${lado(s.famB,s.a)}</div>
+    ${s.by||isAdmin()?`<div class="ny-por"><span>${s.by?`Troca registrada por ${esc(s.by)}`:""}</span>${isAdmin()?`<button class="btn danger sm" data-unswap="${s.id}">Desfazer</button>`:""}</div>`:""}</div>`).join("");
+  const seq=ny.order.map(id=>`<span class="ny-passo"><span class="ny-cor" style="--fc:${fam(id).color}"><i class="dot"></i>${esc(fam(id).name)}</span> →</span>`).join(" ");
   return `<section class="sec">
     <div class="sec-head"><h2>Réveillon</h2>${S.me?`<button class="link" id="nySwapBtn">${ic("undo",16)} Registrar troca</button>`:""}</div>
-    <div class="card ny">
+    <div class="card ny" style="--fc:${f.color}">
       <div class="ny-now" style="--fc:${f.color}">
         <div class="eyebrow">Réveillon ${nyLabel(cy)} · vez de</div>
         <div class="ny-fam"><i class="dot"></i>${esc(f.name)}</div>
@@ -237,12 +240,21 @@ function newYearSection(){
         ${sw?`<div class="muted">Por troca com a família ${esc(other(sw))}.</div>`:""}
       </div>
       <div class="ny-list">${rows.join("")}</div>
-      ${swaps?`<div class="ny-swaps"><div class="eyebrow">Trocas registradas</div>${swaps}</div>`:""}
+      ${swaps?`<div class="ny-swaps ${S.trocasAberto?"aberto":""}">
+        <button class="ny-abre" id="nyTrocas" aria-expanded="${!!S.trocasAberto}" aria-controls="nyTrocasLista">Trocas registradas ${ic("right",16,2)}</button>
+        <div class="ny-gaveta" id="nyTrocasLista"><div><div class="ny-trocas">${swaps}</div></div></div></div>`:""}
     </div>
-    <p class="muted" style="display:flex;gap:6px;align-items:flex-start">${ic("info",16)}<span>Sequência: ${seq} → recomeça. Quem não vai perde a vez. Para ir fora da ordem, as famílias registram uma troca.</span></p>
+    <div class="ny-regra ${S.regraAberta?"aberto":""}">
+      <button class="ny-ajuda" id="nyRegra" aria-expanded="${!!S.regraAberta}" aria-controls="nyRegraTxt">${ic("info",16)}Como funciona a sequência${ic("right",16)}</button>
+      <div class="ny-gaveta" id="nyRegraTxt"><div><p class="ny-seq"><span>Sequência:</span> ${seq} <span>recomeça.</span></p><p>Quem não vai perde a vez. Para ir fora da ordem, as famílias registram uma troca.</p></div></div>
+    </div>
   </section>`;
 }
 function bindNewYear(v){
+  /* gavetas: o estado fica em S para continuar aberto quando a tela se atualiza */
+  [["#nyTrocas","trocasAberto"],["#nyRegra","regraAberta"],["#famRegra","limitesAberto"]].forEach(([id,k])=>{
+    const b=$(id,v);if(b) b.onclick=()=>{S[k]=!S[k];b.setAttribute("aria-expanded",S[k]);b.parentElement.classList.toggle("aberto",S[k])};
+  });
   const sb=$("#nySwapBtn",v);if(sb) sb.onclick=openSwap;
   $$("[data-unswap]",v).forEach(b=>armConfirm(b,"Confirmar",async()=>{
     try{await api("newyear/swaps/"+b.dataset.unswap,{method:"DELETE"});toast("Troca desfeita");await refresh()}catch(e){toast(e.message,"info")}
@@ -279,8 +291,18 @@ const dm=s=>{const d=parse(s);return `${d.getDate()} ${MES[d.getMonth()]}${yr(d)
 const dmw=s=>{const d=parse(s);return `${SEM[d.getDay()]}, ${d.getDate()} ${MES[d.getMonth()]}${yr(d)}`};
 const range=(a,b)=>{const A=parse(a),B=parse(b);return (A.getMonth()===B.getMonth()&&A.getFullYear()===B.getFullYear())?`${A.getDate()} – ${B.getDate()} ${MES[B.getMonth()]}${yr(B)}`:`${dm(a)} – ${dm(b)}`};
 const plural=(n,s,p)=>`${n} ${n===1?s:(p||s+"s")}`;
-const ppl=b=>b.people?` · ${plural(b.people,"pessoa")}`:"";
-const ROLE_NAME={admin:"Administrador",editor:"Editor"};
+const ROLE_NAME={admin:"Administrador",editor:"Editora"};
+/* quem é quem: os registros antigos guardam só "Administrador" ou "Editor"; na tela aparece a pessoa.
+   Se o nome do login for trocado em Ajustes, vale o nome novo. */
+const PESSOA={admin:"José Guilherme",editor:"Regina"};
+const nomeDe=n=>n==="Administrador"?PESSOA.admin:n==="Editor"?PESSOA.editor:n;
+function comNomes(d){
+  if(d.me) d.me.name=nomeDe(d.me.name);
+  (d.accounts||[]).forEach(a=>a.name=nomeDe(a.name));
+  [...d.bookings,...(d.expenses||[])].forEach(x=>{x.createdByName=nomeDe(x.createdByName);if(x.cancelledBy)x.cancelledBy=nomeDe(x.cancelledBy)});
+  (d.newYear?.swaps||[]).forEach(s=>s.by=nomeDe(s.by));
+  return d;
+}
 const fam=id=>S.config.families.find(f=>f.id===id)||{id,name:"Família removida",color:"#A0A8AD",members:[]};
 const initials=s=>s.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase();
 const isAdmin=()=>S.me?.role==="admin";
@@ -316,7 +338,7 @@ async function api(path,opts={}){
 }
 function setToken(t){S.token=t;store.set("apto_token",t)}
 async function load(){
-  const d=await api("state");
+  const d=comNomes(await api("state"));
   S.me=d.me;S.config=d.config;S.allBookings=d.bookings;S.bookings=d.bookings.filter(b=>!b.cancelled);S.accounts=d.accounts||[];S.newYear=d.newYear||null;S.expenses=d.expenses||[];S.expenseTypes=d.expenseTypes||[];
   if(S.token&&!S.me) setToken(null);
 }
@@ -325,23 +347,96 @@ async function refresh(){try{await load();render()}catch(e){}}
 /* =========================================================
    Estrutura geral
    ========================================================= */
-const TABS=[["painel","grid","Painel"],["calendario","cal","Calendário"],["reservas","list","Reservas"],["despesas","receipt","Despesas"],["financeiro","wallet","Financeiro"],["admin","sliders","Ajustes"]];
+const TABS=[["painel","grid","Painel"],["calendario","cal","Calendário"],["reservas","list","Reservas"],["financeiro","wallet","Financeiro"],["admin","sliders","Ajustes"]];
+/* o item Financeiro do menu reúne duas telas: Saldo em conta (financeiro) e Despesas */
+const SUBTELAS=[["financeiro","Saldo em conta"],["despesas","Despesas"]];
+const abaDe=k=>k==="despesas"?"financeiro":k; /* qual item do menu fica marcado */
+const finEscolha=()=>canSeeMoney()?`<div class="seg seg-fin" role="group" aria-label="Escolha o que ver no Financeiro">${SUBTELAS.map(([k,l])=>`<button class="${S.tab===k?"on":""}" aria-pressed="${S.tab===k}" data-sub="${k}">${l}</button>`).join("")}</div>`:"";
+const irPara=k=>{S.tab=k;S.ajSujo=false;store.set("apto_tab",k);render();window.scrollTo({top:0})};
 $("#brandMark").innerHTML=ic("logo",22,2);
 function render(){
-  if(S.tab==="admin"&&!isAdmin()) S.tab="painel";
-  if(S.tab==="financeiro"&&!canSeeMoney()) S.tab="painel";
-  $("#meBtn").innerHTML=S.me?`<span class="av">${esc(initials(S.me.name))}</span><span>${esc(S.me.name.split(" ")[0])}</span>`:`${ic("login",18)}<span>Entrar</span>`;
-  $("#roleLabel").textContent=S.me?`Conectado como ${ROLE_NAME[S.me.role].toLowerCase()}`:"Agenda das famílias";
-  const tabs=TABS.filter(([k])=>(k!=="admin"||isAdmin())&&(k!=="financeiro"||canSeeMoney()));
-  $("#tabs").classList.toggle("n6",tabs.length>=6);
-  $("#tabs").innerHTML=tabs.map(([k,i,l])=>`<button data-tab="${k}" class="${S.tab===k?"on":""}">${ic(i,22)}<span>${l}</span></button>`).join("");
+  const pronto=!!S.config; /* false até a agenda chegar: mostra o esqueleto da aba */
+  if(S.tab==="admin"&&!(pronto?isAdmin():S.token)) S.tab="painel";
+  if(S.tab==="financeiro"&&!canSeeMoney()) S.tab="despesas";
+  $("#meBtn").disabled=!pronto&&!!S.token&&!S.falhou;
+  $("#meBtn").innerHTML=$("#meBtn").disabled?`<span class="av sk"></span>${skT(3.5)}`:S.me?`<span class="av">${esc(initials(S.me.name))}</span><span>${esc(S.me.name.split(" ")[0])}</span>`:`${ic("login",18)}<span>Entrar</span>`;
+  $("#roleLabel").textContent=S.me?`Olá, ${S.me.name}`:"Agenda das famílias";
+  const tabs=TABS.filter(([k])=>(k!=="admin"||isAdmin()||(!pronto&&S.tab==="admin")));
+  $("#tabs").innerHTML=tabs.map(([k,i,l])=>`<button data-tab="${k}" class="${abaDe(S.tab)===k?"on":""}">${ic(i,22)}<span>${l}</span></button>`).join("");
   $("#fab").innerHTML=ic("plus",20,2.2)+`<span>${S.tab==="despesas"?"Nova despesa":"Nova reserva"}</span>`;
   $("#fab").classList.toggle("hidden",!canBook()||S.tab==="admin");
+  $("#view").setAttribute("aria-busy",String(!pronto&&!S.falhou));
+  if(!pronto) return S.falhou?renderFalha($("#view")):renderEsqueleto($("#view"));
   ({painel:renderPainel,calendario:renderCalendario,reservas:renderReservas,despesas:renderDespesas,financeiro:renderFinanceiro,admin:renderAdmin})[S.tab]($("#view"));
 }
-$("#tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;S.tab=b.dataset.tab;store.set("apto_tab",S.tab);render();window.scrollTo({top:0})});
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b) irPara(b.dataset.tab)});
+$("#view").addEventListener("click",e=>{const b=e.target.closest("[data-sub]");if(b&&b.dataset.sub!==S.tab) irPara(b.dataset.sub)});
 $("#fab").onclick=()=>S.tab==="despesas"?openExpense():openBooking();
 $("#meBtn").onclick=()=>S.me?openMe():openLogin();
+
+/* ---------- esqueleto de carregamento ----------
+   Usa as mesmas classes do conteúdo de verdade, para nada pular de lugar quando os dados chegam. */
+const skT=w=>`<span><i class="sk sk-t" style="width:${w}em"></i></span>`; /* uma linha de texto */
+const skB=(w,h,raio=8)=>`<i class="sk" style="width:${typeof w==="number"?w+"px":w};height:${h}px;border-radius:${raio}px"></i>`;
+const skN=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join("");
+const skHead=(w,lado=0)=>`<div class="sec-head"><h2>${skT(w)}</h2>${lado?`<span class="link">${skT(lado)}</span>`:""}</div>`;
+const skBk=()=>`<div class="bk"><span class="bk-date sk"></span>
+  <span class="bk-main"><span class="bk-fam"><i class="dot"></i>${skT(6)}</span><span class="bk-sub">${skT(11)}</span><span class="bk-sub">${skT(5)}</span></span>
+  <span class="bk-side"><b>${skT(3.5)}</b>${skB(64,24,99)}</span></div>`;
+const skDesp=()=>`<div class="bk"><span class="ex-ic sk"></span><span class="bk-main"><span class="bk-fam">${skT(8)}</span><span class="bk-sub">${skT(10)}</span></span><span class="bk-side"><b>${skT(4)}</b></span></div>`;
+const skFeriado=()=>`<div class="fer-l"><b>${skT(1.2)}</b><span class="fer-n">${skT(12)}</span><span class="fer-q">${skT(4)}</span></div>`;
+const skLista=(n,f)=>`<div class="list card">${skN(n,f)}</div>`;
+const skChips=n=>`<div class="chips">${skN(n,()=>`<span class="chip">${skT(5)}</span>`)}</div>`;
+const skTotal=dupla=>`<div><div class="eyebrow">${skT(7)}</div><div class="big">${skT(6)}</div><div class="muted">${skT(18)}${dupla?`<span class="sk-cel">${skT(9)}</span>`:""}</div></div>`;
+const skPar=()=>`<div><span class="lbl">${skT(6)}</span><b>${skT(5)}</b></div>`;
+const ESQUELETO={
+  painel:()=>`<div class="painel">
+    <section class="hero">
+      <p class="hero-rot"><i class="dot"></i>${skT(13)}</p>
+      <h2 class="hero-fam">${skT(3.2)}</h2>
+      <p class="hero-quem">${skT(9)}</p>
+      <div class="hero-dias">${skN(2,()=>`<div><b><i class="sk sk-t" style="width:.8em"></i></b>${skT(7)}</div>`)}</div>
+      <ul class="hero-info"><li>${skT(12)}</li></ul>
+      <span class="hero-btn">${skT(7)}</span>
+    </section>
+    <section class="sec sec-prox">${skHead(8)}${skLista(3,skBk)}<span class="ver-mais">${skT(16)}</span></section>
+    <section class="sec">${skHead(5)}<div class="card ny">
+      <div class="ny-now"><div class="eyebrow">${skT(14)}</div><div class="ny-fam">${skT(5)}</div><div class="ny-st">${skT(14)}</div></div>
+      <div class="ny-list">${skN(7,()=>`<div class="ny-row"><span class="ny-year">${skT(6)}</span><span class="nm"><i class="dot"></i>${skT(6)}</span></div>`)}</div><div class="ny-swaps"><span class="ny-abre">${skT(9)}</span></div></div><div class="ny-regra"><span class="ny-ajuda">${skT(13)}</span></div></section>
+    <section class="sec sec-menor">${skHead(6)}<div class="ftable folgada" style="--cols:3">${skN(6,()=>`<div class="n"><i class="dot"></i>${skT(5)}</div>${skN(3,()=>`<div class="c">${skT(1.6)}</div>`)}`)}</div><div class="ny-regra"><span class="ny-ajuda">${skT(14)}</span></div></section>
+  </div>`,
+  calendario:()=>{const d=new Date(),{y,m}=S.cal||{y:d.getFullYear(),m:d.getMonth()};
+    const n=Math.ceil((new Date(y,m,1).getDay()+new Date(y,m+1,0).getDate())/7)*7;
+    return `<div class="cal-top"><h2>${skT(8)}</h2>${skB(58,38,10)}${skB(38,38,10)}${skB(38,38,10)}</div>
+    <div class="card cal"><div class="cal-dow">${skN(7,()=>`<div>${skT(2)}</div>`)}</div>
+      <div class="cal-grid">${skN(n,()=>`<div class="day"><span class="n"><i class="sk" style="width:16px;height:16px;border-radius:50%"></i></span></div>`)}</div></div>
+    <section class="sec">${skHead(9)}<div class="fer">${skN(2,skFeriado)}</div><span class="prox-fer">${skT(9)}</span></section>
+    <section class="sec">${skHead(9)}<div class="painel"><div class="sec-prox">${skLista(2,skBk)}</div></div></section>`},
+  reservas:()=>`<section class="sec filtros"><div class="seg">${skB("100%",34,9)}</div>${skChips(5)}</section>
+    <div class="painel"><section class="sec sec-prox">${skHead(9,5)}${skLista(6,skBk)}</section></div>`,
+  despesas:()=>`<div class="painel">
+    <section class="hero"><div class="seg seg-fin">${skB("100%",34,9)}</div><p class="hero-rot"><i class="dot"></i>${skT(9)}</p><h2 class="hero-fam hero-valor" style="--n:9"><i class="sk sk-t" style="width:5em"></i></h2>
+      <p class="hero-nota">${skT(18)}<span class="sk-cel">${skT(9)}</span></p>${skChips(3)}</section>
+    <section class="gasto">${skN(4,()=>`<div class="gasto-g"><span class="lbl">${skT(6)}</span><b>${skT(5)}</b>${skB("100%",8,99)}</div>`)}</section>
+    <section class="sec sec-menor">${skHead(7,5)}<div class="lanc">${skN(8,skDesp)}</div></section></div>`,
+  financeiro:()=>`<div class="painel">
+    <section class="hero"><div class="seg seg-fin">${skB("100%",34,9)}</div><p class="hero-rot"><i class="dot"></i>${skT(7)}</p><h2 class="hero-fam hero-valor" style="--n:9"><i class="sk sk-t" style="width:5em"></i></h2>
+      <p class="hero-nota">${skT(18)}<span class="sk-cel">${skT(12)}</span></p>${skChips(3)}</section>
+    <section class="sec"><div class="gasto saldo-de">${skN(3,i=>`<div class="gasto-g ${i?"":"larga"}"><span class="lbl">${skT(7)}</span><b>${skT(5)}</b></div>`)}</div><div class="ny-regra"><span class="ny-ajuda">${skT(10)}</span></div></section>
+    <section class="sec sec-menor"><div class="sec-head"><h2>${skT(10)}</h2><b class="sec-valor">${skT(5)}</b></div>
+      <div class="reservas-v"><p class="muted">${skT(11)}</p>${skB("100%",8,99)}<div class="fin-split">${skN(2,skPar)}</div></div><div class="ny-regra"><span class="ny-ajuda">${skT(9)}</span></div></section>
+    <section class="sec sec-menor">${skHead(6)}<div class="list">${skN(5,()=>`<div class="frow"><div class="frow-top"><i class="dot"></i><span class="nm">${skT(6)}</span><span class="vl">${skT(5)}</span></div>${skB("100%",8,99)}<div class="frow-sub">${skT(9)}${skT(7)}</div></div>`)}</div></section>
+    <section class="sec sec-menor">${skHead(11,6)}</section></div>`,
+  admin:()=>`<div class="painel ajustes">
+    <section class="hero"><p class="hero-rot"><i class="dot"></i>${skT(7)}</p><h2 class="hero-fam hero-valor" style="--n:5"><i class="sk sk-t" style="width:4em"></i></h2>
+      <p class="hero-nota">${skT(10)}</p><span class="hero-btn">${skT(7)}</span></section>
+    <div class="aj-lista">${skN(5,()=>`<div class="pen"><h2><span class="pen-abre">${skT(10)}<span class="muted">${skT(5)}</span></span></h2></div>`)}</div></div>`,
+};
+function renderEsqueleto(v){v.innerHTML=`<p class="so-leitor" role="status">Carregando…</p><div class="esqueleto" aria-hidden="true">${ESQUELETO[S.tab]()}</div>`}
+function renderFalha(v){
+  v.innerHTML=`<div class="card empty" style="margin-top:40px"><span class="ei">${ic("info",22)}</span>Não foi possível carregar a agenda.<button class="btn ghost sm" id="retryLoad">Tentar de novo</button></div>`;
+  $("#retryLoad").onclick=iniciar;
+}
 
 /* ---------- item de reserva ---------- */
 function bookingItem(b){
@@ -354,8 +449,8 @@ function bookingItem(b){
     <span class="bk-main">
       <span class="bk-fam"><i class="dot"></i><span>${esc(f.name)}</span></span>
       <span class="bk-sub">${range(b.checkIn,b.checkOut)} · ${plural(b.nights,"diária")}</span>
-      <span class="bk-sub">${esc(b.responsible)}${ppl(b)}</span>
-      ${(()=>{const hs=holBetween(b.checkIn,b.checkOut);return hs.length?`<span class="bk-hol">${ic("star",13,2)}${esc(holNames(hs))}</span>`:""})()}
+      <span class="bk-sub">${esc(b.responsible)}</span>
+      ${(()=>{const hs=holBetween(b.checkIn,b.checkOut);return hs.length?`<span class="bk-hol">${ic("star",13,2)}<span>${esc(holNames(hs))}</span></span>`:""})()}
     </span>
     <span class="bk-side">${money_?`<b class="num">${moneyS(b.amount)}</b>`:""}${pill}</span>
   </button>`;
@@ -374,17 +469,16 @@ function cancelledItem(b,f,d,money_){
   </button>`;
 }
 const listOf=(arr,emptyMsg,emptyIc="inbox")=>arr.length?`<div class="list card">${arr.map(bookingItem).join("")}</div>`:`<div class="card empty"><span class="ei">${ic(emptyIc,22)}</span>${emptyMsg}</div>`;
-function holidayRows(list){
+/* feriado em uma linha: o dia, o nome e quem está no apartamento; no Painel a lista passa por vários meses, então leva o mês */
+function holidayLines(list,comMes){
   return list.map(x=>{
-    const d=parse(x.date),bs=bookingsOn(x.date);
+    const bs=bookingsOn(x.date),[nome,resto]=x.name.replace(")","").split(/, | \(/);
+    const info=resto||(x.type==="nacional"?"":HOL_TYPE[x.type]); /* "Feriado nacional" o título já diz */
     const nyY=x.date.endsWith("-12-31")?+x.date.slice(0,4):x.date.endsWith("-01-01")?+x.date.slice(0,4)-1:null;
-    const side=bs.length?bs.map(b=>`<span class="pill mute" style="--fc:${fam(b.familyId).color}"><i class="dot"></i>${esc(fam(b.familyId).name)}</span>`).join("")
-      :nyY!==null&&NY().order.length?`<span class="pill hot">Vez: ${esc(fam(nyOwner(nyY)).name)}</span>`:`<span class="pill ok">Livre</span>`;
-    return `<button class="hrow ${x.top?"top":""}" data-hday="${x.date}" style="width:100%;text-align:left">
-      <span class="hdate"><b class="num">${d.getDate()}</b><small>${MES[d.getMonth()]}</small></span>
-      <span class="hmain"><b>${esc(x.name)}</b><span>${SEM[d.getDay()]} · ${HOL_TYPE[x.type]}${x.top?" · alta procura":""}</span></span>
-      <span class="hside">${side}</span>
-    </button>`;
+    const quem=(id,pre="")=>`<span style="--fc:${fam(id).color}"><i class="dot"></i>${pre}${esc(fam(id).name)}</span>`;
+    return `<button class="fer-l ${comMes?"com-mes":""}" data-hday="${x.date}"><b class="num">${comMes?diaMes(x.date):+x.date.slice(8)}</b>
+      <span class="fer-n">${esc(nome)}${info?` <small>${esc(info)}</small>`:""}</span>
+      <span class="fer-q">${bs.length?bs.map(b=>quem(b.familyId)).join(""):nyY!==null&&NY().order.length?quem(nyOwner(nyY),"Vez: "):`<span class="livre">Livre</span>`}</span></button>`;
   }).join("");
 }
 function bindItems(root){$$("[data-hday]",root).forEach(b=>b.onclick=()=>openDay(b.dataset.hday));$$("[data-open]",root).forEach(b=>b.onclick=()=>openDetail(b.dataset.open))}
@@ -392,61 +486,95 @@ function bindItems(root){$$("[data-hday]",root).forEach(b=>b.onclick=()=>openDay
 /* =========================================================
    Painel
    ========================================================= */
+/* topo do painel: responde "quem está no apartamento agora?" */
+const diaMes=s=>{const d=parse(s);return `${d.getDate()} ${MES[d.getMonth()]}`};
+const heroBtn=`<button class="hero-btn">Ver detalhes ${ic("right",16)}</button>`;
+const heroInfo=b=>`<ul class="hero-info">
+      <li>${ic("cal",20)}<span>${diaMes(b.checkIn)} a ${diaMes(b.checkOut)} · ${plural(b.nights,"diária")}</span></li>
+    </ul>`;
+function heroOcupado(b,t){
+  const f=fam(b.familyId),falta=nights(t,b.checkOut),la=nights(b.checkIn,t);
+  return `<section class="hero" data-open="${b.id}" style="--fc:${f.color}">
+    <p class="hero-rot"><i class="dot"></i>Família no apartamento agora</p>
+    <h2 class="hero-fam">${esc(f.name)}</h2>
+    <p class="hero-quem">Quem está lá: <b>${esc(b.responsible)}</b></p>
+    <div class="hero-dias">
+      <div><b>${falta}</b><span>${falta===1?"dia":"dias"} para a saída</span></div>
+      <div>${la?`<b>${la}</b><span>${la===1?"dia":"dias"} no apartamento</span>`:`<b>Hoje</b><span>foi a chegada</span>`}</div>
+    </div>
+    ${heroInfo(b)}
+    ${heroBtn}
+  </section>`;
+}
+function heroLivre(b,t){
+  if(!b) return `<section class="hero" style="--fc:var(--accent)">
+    <p class="hero-rot"><i class="dot"></i>No apartamento agora</p>
+    <h2 class="hero-fam">Ninguém</h2>
+    <p class="hero-quem">Nenhuma estadia marcada.${canBook()?" Toque em Nova reserva para agendar.":""}</p>
+  </section>`;
+  const f=fam(b.familyId),falta=nights(t,b.checkIn);
+  return `<section class="hero" data-open="${b.id}" style="--fc:var(--accent)">
+    <p class="hero-rot"><i class="dot"></i>No apartamento agora</p>
+    <h2 class="hero-fam">Ninguém</h2>
+    <p class="hero-quem">Próxima estadia: <b>${esc(b.responsible)}</b>, família ${esc(f.name)}</p>
+    <div class="hero-dias"><div><b>${falta}</b><span>${falta===1?"dia":"dias"} para a chegada</span></div></div>
+    ${heroInfo(b)}
+    ${heroBtn}
+  </section>`;
+}
+/* regras de marcação: um número e poucas palavras por regra; 0 nos Ajustes significa sem limite */
+function regrasMarcacao(){
+  const L=limits(),dias=S.config.maxNightsCommon??10,pico=S.config.maxNightsPeak??6,ano=maxDaysYear();
+  const ate=(n,un="")=>n>0?`até ${n}${un}`:"sem limite";
+  const regra=(num,titulo,texto)=>`<li><b class="reg-n num">${num}</b><div><strong>${titulo}</strong><span>${texto}</span></div></li>`;
+  return `<ul class="regras">
+    ${regra(L.total||"∞","reservas futuras por família",`Tempo comum: ${ate(L.common)}. Feriado: ${ate(L.hol)}. A vaga volta quando a estadia termina.`)}
+    ${regra(dias||"∞","diárias por estadia",`Janeiro e julho: ${ate(pico)}.`)}
+    ${ano>0?regra(ano,"dias por ano para cada família","Recomeça do zero em janeiro."):""}
+    ${regra(ic("star",16,2),"Réveillon é da família da vez",`Fora do limite de reservas. Estadia: ${ate(dias," diárias")}.`)}
+  </ul>`;
+}
+/* anos da tabela "Por família": na última semana de dezembro o ano já conta como encerrado;
+   o ano seguinte só entra quando houver alguma reserva nele */
+function anosPorFamilia(){
+  const y=+addDays(today(),7).slice(0,4);
+  return S.bookings.some(b=>nightsInYear(b.checkIn,b.checkOut,y+1)>0)?[y,y+1]:[y];
+}
 function renderPainel(v){
   const t=today();
-  const agora=S.bookings.find(b=>statusOf(b)==="now");
+  const agora=S.bookings.filter(b=>statusOf(b)==="now");
   const prox=S.bookings.filter(b=>b.checkIn>t);
-  const fut=S.bookings.filter(b=>statusOf(b)!=="past");
-  const destaque=agora||prox[0];
-
-  let status;
-  if(destaque){
-    const f=fam(destaque.familyId),dias=agora?nights(t,destaque.checkOut):nights(t,destaque.checkIn);
-    status=`<button class="card status" data-open="${destaque.id}" style="--fc:${f.color};width:100%;text-align:left">
-      <div class="status-main">
-        <span>${agora?`<span class="pill acc">No apartamento agora</span>`:`<span class="pill mute">Próxima estadia</span>`}</span>
-        <div class="status-fam"><i class="dot"></i>${esc(f.name)}</div>
-        <div class="status-meta">${range(destaque.checkIn,destaque.checkOut)} · ${plural(destaque.nights,"diária")} · ${esc(destaque.responsible)}</div>
-      </div>
-      <div class="status-count"><b class="num">${dias}</b><span>${agora?(dias===1?"dia para<br>a saída":"dias para<br>a saída"):(dias===1?"dia para<br>a chegada":"dias para<br>a chegada")}</span></div>
-    </button>`;
-  } else {
-    status=`<div class="card status"><div class="status-main"><span><span class="pill ok">Apartamento livre</span></span>
-      <div class="status-meta">Nenhuma estadia marcada.${canBook()?" Toque em Nova reserva para agendar.":""}</div></div></div>`;
-  }
+  const topo=agora.length?agora.map(b=>heroOcupado(b,t)).join(""):heroLivre(prox[0],t);
+  const anos=anosPorFamilia();
   const rows=S.config.families.map(f=>{
     const bs=S.bookings.filter(b=>b.familyId===f.id),o=openOf(f.id),L=limits();
     const q=(n,lim)=>`<div class="c num ${lim>0&&n>=lim?"full":""}">${quotaTxt(n,lim)}</div>`;
     return `<div class="n" style="--fc:${f.color}"><i class="dot"></i><span>${esc(f.name)}</span></div>
-      <div class="c num">${bs.length}</div>${q(o.all.length,L.total)}${q(daysUsed(f.id,+t.slice(0,4)),maxDaysYear())}${q(daysUsed(f.id,+t.slice(0,4)+1),maxDaysYear())}`;
+      <div class="c num">${bs.length}</div>${q(o.all.length,L.total)}${anos.map(y=>q(daysUsed(f.id,y),maxDaysYear())).join("")}`;
   }).join("");
 
-  v.innerHTML=`
-    ${status}
-    <div class="card metrics">
-      <div class="metric"><b class="num">${fut.length}</b><span>Reservas futuras</span></div>
-      <div class="metric"><b class="num">${S.bookings.length}</b><span>Reservas no total</span></div>
-      <div class="metric"><b class="num">${fut.reduce((s,b)=>s+b.nights,0)}</b><span>Diárias marcadas</span></div>
-    </div>
-    ${newYearSection()}
-    <section class="sec">
-      <div class="sec-head"><h2>Próximos feriados</h2><button class="link" data-go="calendario">Calendário ${ic("right",16)}</button></div>
-      <div class="card list">${holidayRows(holBetween(t,addDays(t,400)).slice(0,4))}</div>
+  v.innerHTML=`<div class="painel">
+    ${topo}
+    <section class="sec sec-prox">
+      <div class="sec-head"><h2>Próximas estadias</h2></div>
+      ${listOf(prox.slice(0,3),"Nenhuma estadia futura marcada.","cal")}
+      ${prox.length>3?`<button class="ver-mais" id="maisEstadias">Para ver mais, abra a tela de Reservas ${ic("right",16)}</button>`:""}
     </section>
-    <section class="sec">
+    ${newYearSection()}
+    <section class="sec sec-menor">
       <div class="sec-head"><h2>Por família</h2></div>
-      <div class="card ftable">
-        <div class="h n">Família</div><div class="h c">Reservas no total</div><div class="h c">Futuras em aberto</div><div class="h c">Dias em ${t.slice(0,4)}</div><div class="h c">Dias em ${+t.slice(0,4)+1}</div>
+      <div class="ftable ${anos.length<2?"folgada":""}" style="--cols:${2+anos.length}">
+        <div class="h n">Família</div><div class="h c">Reservas no total</div><div class="h c">Reservas futuras</div>${anos.map(y=>`<div class="h c">Dias em ${y}</div>`).join("")}
         ${rows}
       </div>
-      <p class="muted" style="display:flex;gap:6px;align-items:flex-start">${ic("info",16)}<span>Cada família pode ter até ${limits().total||"∞"} marcações futuras em aberto (no máximo ${limits().common||"∞"} de tempo comum e ${limits().hol||"∞"} de feriado). A vaga é liberada quando a estadia termina. Cada estadia pode ter até ${(S.config.maxNightsCommon??10)||"∞"} diárias (${(S.config.maxNightsPeak??6)||"∞"} em janeiro e julho). A estadia do Réveillon é a vaga garantida da família da vez: não conta no limite de marcações e pode ter até ${(S.config.maxNightsCommon??10)||"∞"} diárias somando os dois anos.${maxDaysYear()>0?` No ano, cada família pode usar até ${maxDaysYear()} dias (diárias); ao chegar nesse total, não marca mais naquele ano. A contagem de cada ano é separada: as diárias são somadas no ano em que caem, e o total zera quando o ano vira.`:""}</span></p>
+      <div class="ny-regra ${S.limitesAberto?"aberto":""}">
+        <button class="ny-ajuda" id="famRegra" aria-expanded="${!!S.limitesAberto}" aria-controls="famRegraTxt">${ic("info",16)}Como funcionam as marcações${ic("right",16)}</button>
+        <div class="ny-gaveta" id="famRegraTxt"><div>${regrasMarcacao()}</div></div>
+      </div>
     </section>
-    <section class="sec">
-      <div class="sec-head"><h2>Próximas estadias</h2><button class="link" data-go="reservas">Ver todas ${ic("right",16)}</button></div>
-      ${listOf(prox.slice(0,4),"Nenhuma estadia futura marcada.","cal")}
-    </section>`;
-  $$("[data-go]",v).forEach(b=>b.onclick=()=>{S.tab=b.dataset.go;render();window.scrollTo({top:0})});
+  </div>`;
   bindNewYear(v);
+  const mais=$("#maisEstadias",v);if(mais) mais.onclick=()=>{S.listFilter="proximas";S.famFilter=null;irPara("reservas")};
   bindItems(v);
 }
 
@@ -476,9 +604,12 @@ function renderCalendario(v){
       return `<div class="bar ${isS?"s":""} ${isE?"e":""}" style="--fc:${f.color}">${isS?esc(f.name.split(" ")[0]):"&nbsp;"}</div>`;
     }).join("")+(items.length>2?`<div class="more">+${items.length-2}</div>`:"");
     const hol=hs.length&&inM?`<span class="hname">${esc(hs[0].short)}</span>`:"";
-    cells+=`<button class="day ${inM?"":"out"} ${s<t?"past":""} ${s===t?"today":""} ${hs.length&&inM?"hol":""} ${hs.some(x=>x.top)&&inM?"top":""}" data-day="${s}" aria-label="${dmw(s)}${hs.length?" · "+esc(hs[0].name):""}"><span class="n num">${d.getDate()}</span>${bars}${hol}</button>`;
+    cells+=`<button class="day ${inM?"":"out"} ${s<t?"past":""} ${s===t?"today":""} ${hs.length&&inM?"hol":""}" data-day="${s}" aria-label="${dmw(s)}${hs.length?" · "+esc(hs[0].name):""}"><span class="n num">${d.getDate()}</span>${bars}${hol}</button>`;
   }
+  const hm=holidaysOfYear(y).filter(x=>x.date>=mStart&&x.date<mEnd);
   const monthBk=S.bookings.filter(b=>b.checkIn<mEnd&&b.checkOut>mStart);
+  /* as que já passaram e estão pagas ficam reduzidas, abaixo das que ainda pedem atenção */
+  const quitada=b=>b.paid&&statusOf(b)==="past",feitas=monthBk.filter(quitada),abertas=monthBk.filter(b=>!quitada(b));
   v.innerHTML=`
     <div class="cal-top">
       <h2>${title[0].toUpperCase()+title.slice(1)} <span style="color:var(--ink-3);font-weight:600">${y}</span></h2>
@@ -490,27 +621,35 @@ function renderCalendario(v){
       <div class="cal-dow">${SEM.map(d=>`<div>${d}</div>`).join("")}</div>
       <div class="cal-grid">${cells}</div>
     </div>
-    <div class="legend">${S.config.families.map(f=>`<span style="--fc:${f.color}"><i class="dot"></i>${esc(f.name)}</span>`).join("")}
-      <span><i class="lg-sw" style="background:var(--hol-bg)"></i>Feriado</span><span><i class="lg-sw" style="background:var(--hol-top)"></i>Alta procura</span></div>
-    ${(()=>{const hm=holidaysOfYear(y).filter(x=>x.date>=mStart&&x.date<mEnd);return hm.length?`<section class="sec">
-      <div class="sec-head"><h2>Feriados em ${MES[m]}</h2><span class="muted">${plural(hm.length,"data","datas")}</span></div>
-      <div class="card list">${holidayRows(hm)}</div></section>`:""})()}
     <section class="sec">
-      <div class="sec-head"><h2>Reservas em ${MES[m]}</h2><span class="muted">${plural(monthBk.length,"reserva")}</span></div>
-      ${listOf(monthBk,"Nenhuma reserva neste mês.","cal")}
+      ${hm.length?`<div class="sec-head"><h2>Feriados em ${title}</h2></div>
+      <div class="fer">${holidayLines(hm)}</div>`:""}
+      <button class="prox-fer" id="proxFer" aria-haspopup="dialog">Próximos feriados ${ic("right",16)}</button>
+    </section>
+    <section class="sec">
+      <div class="sec-head"><h2>Reservas em ${title}</h2><span class="muted">${plural(monthBk.length,"reserva")}</span></div>
+      ${abertas.length||!feitas.length?`<div class="painel"><div class="sec-prox">${listOf(abertas,"Nenhuma reserva neste mês.","cal")}</div></div>`:""}
+      ${feitas.length?`<div class="feitas">${abertas.length?`<p class="muted">Já passaram</p>`:""}<div class="fer">${feitas.map(b=>resLine(b)).join("")}</div></div>`:""}
     </section>`;
+  $("#proxFer").onclick=openProxFeriados;
   $("#prevM").onclick=()=>{S.cal.m--;if(S.cal.m<0){S.cal.m=11;S.cal.y--}render()};
   $("#nextM").onclick=()=>{S.cal.m++;if(S.cal.m>11){S.cal.m=0;S.cal.y++}render()};
   $("#todayM").onclick=()=>{S.cal=null;render()};
   $$("[data-day]",v).forEach(b=>b.onclick=()=>openDay(b.dataset.day));
   bindItems(v);
 }
+/* os próximos feriados a partir de hoje, seja qual for o mês aberto no calendário */
+function openProxFeriados(){
+  const t=today();
+  openSheet(`${sheetHead("Próximos feriados")}<div class="fer">${holidayLines(holBetween(t,addDays(t,400)).slice(0,4),true)}</div>`);
+  bindItems($(".sheet"));
+}
 function openDay(s){
   const stays=bookingsOn(s),hs=holOn(s);
   const out=S.bookings.filter(b=>b.checkOut===s);
   const t=dmw(s);
   openSheet(`${sheetHead(t[0].toUpperCase()+t.slice(1))}
-    ${hs.map(x=>`<div class="hol-note">${ic("star",18,2)}<span>${esc(x.name)} · ${HOL_TYPE[x.type]}${x.top?" · alta procura":""}</span></div>`).join("")}
+    ${hs.map(x=>`<div class="hol-note">${ic("star",18,2)}<span>${esc(x.name)} · ${HOL_TYPE[x.type]}</span></div>`).join("")}
     ${stays.length?`<div class="list card">${stays.map(bookingItem).join("")}</div>`:`<div class="card empty"><span class="ei">${ic("bed",22)}</span>Apartamento livre nesta noite.</div>`}
     ${out.length?`<p class="muted">Saída neste dia: ${out.map(b=>esc(fam(b.familyId).name)).join(", ")}</p>`:""}
     ${canBook()&&s>=today()?(stays.length&&!S.config.allowOverlap
@@ -532,18 +671,19 @@ function renderReservas(v){
   if(S.listFilter==="passadas") list=list.filter(b=>!b.cancelled&&b.checkOut<=t).reverse();
   if(S.listFilter==="pendentes") list=list.filter(b=>!b.paid);
   if(S.famFilter) list=list.filter(b=>b.familyId===S.famFilter);
+  const prox=S.listFilter==="proximas"; /* mesmo visual das "Próximas estadias" do Painel */
   v.innerHTML=`
-    <section class="sec">
+    <section class="sec filtros">
       <div class="seg" role="tablist">${[["proximas","Próximas"],["passadas","Passadas"],["pendentes","Pendentes"],["todas","Todas"]].filter(([k])=>k!=="pendentes"||canSeeMoney()).map(([k,l])=>`<button class="${S.listFilter===k?"on":""}" data-lf="${k}">${l}</button>`).join("")}</div>
       <div class="chips">
         <button class="chip ${!S.famFilter?"on":""}" data-ff="">Todas as famílias</button>
         ${S.config.families.map(f=>`<button class="chip fam ${S.famFilter===f.id?"on":""}" style="--fc:${f.color}" data-ff="${f.id}"><i class="dot"></i>${esc(f.name)}</button>`).join("")}
       </div>
     </section>
-    <section class="sec">
+    ${prox?`<div class="painel">`:""}<section class="sec ${prox?"sec-prox":""}">
       <div class="sec-head"><h2>${{proximas:"Próximas reservas",passadas:"Reservas passadas",pendentes:"Pagamento pendente",todas:"Todas as reservas"}[S.listFilter]}</h2><span class="muted">${plural(list.length,"reserva")}</span></div>
       ${listOf(list,"Nenhuma reserva com esse filtro.")}
-    </section>`;
+    </section>${prox?"</div>":""}`;
   $$("[data-lf]",v).forEach(b=>b.onclick=()=>{S.listFilter=b.dataset.lf;render()});
   $$("[data-ff]",v).forEach(b=>b.onclick=()=>{S.famFilter=b.dataset.ff||null;render()});
   bindItems(v);
@@ -552,8 +692,20 @@ function renderReservas(v){
 /* =========================================================
    Financeiro
    ========================================================= */
+/* linha discreta que abre uma informação; "chave" guarda em S se está aberta, para sobreviver à atualização da tela */
+const ajuda=(chave,titulo,texto)=>`<div class="ny-regra ${S[chave]?"aberto":""}">
+      <button class="ny-ajuda" data-ajuda="${chave}" aria-expanded="${!!S[chave]}" aria-controls="aj-${chave}">${ic("info",16)}${titulo}${ic("right",16)}</button>
+      <div class="ny-gaveta" id="aj-${chave}"><div><p>${texto}</p></div></div>
+    </div>`;
+function bindAjuda(v){$$("[data-ajuda]",v).forEach(b=>b.onclick=()=>{const k=b.dataset.ajuda;S[k]=!S[k];b.setAttribute("aria-expanded",S[k]);b.closest(".ny-regra,.pen").classList.toggle("aberto",S[k])})}
+/* reserva em uma linha só, como os feriados do mês no Calendário; o toque abre a reserva */
+const resLine=(b,comAno)=>`<button class="fer-l pen-l" style="--fc:${fam(b.familyId).color}" data-open="${b.id}"><b class="num">${diaMes(b.checkIn)}</b>
+      <span class="fer-n"><i class="dot"></i>${esc(fam(b.familyId).name)} <small>${comAno?b.checkIn.slice(0,4)+" · ":""}${plural(b.nights,"diária")}${b.cancelled?" · cancelada":""}${b.paid?" · pago":""}</small></span>
+      <span class="fer-q num">${money(b.amount)}</span></button>`;
+/* anos do filtro, do mais recente ao mais antigo; os mesmos no Financeiro e nas Despesas */
+const anosFiltro=()=>[...new Set([...S.allBookings.map(b=>b.checkIn.slice(0,4)),...(S.expenses||[]).map(e=>e.date.slice(0,4))])].sort().reverse();
 function renderFinanceiro(v){
-  const years=[...new Set([...S.allBookings.map(b=>b.checkIn.slice(0,4)),...(S.expenses||[]).map(e=>e.date.slice(0,4))])].sort();
+  const years=anosFiltro();
   const bs=S.finYear==="todos"?S.allBookings:S.allBookings.filter(b=>b.checkIn.startsWith(S.finYear));
   const ex=S.finYear==="todos"?(S.expenses||[]):(S.expenses||[]).filter(e=>e.date.startsWith(S.finYear));
   const total=bs.reduce((s,b)=>s+b.amount,0),pago=bs.filter(b=>b.paid).reduce((s,b)=>s+b.amount,0);
@@ -561,33 +713,39 @@ function renderFinanceiro(v){
   const desp=ex.reduce((s,e)=>s+e.amount,0),saldo=ant+pago-desp,previsto=ant+total-desp;
   const pend=bs.filter(b=>!b.paid);
   const pct=total?Math.round(pago/total*100):0;
-  v.innerHTML=`
-    <div class="chips">${["todos",...years].map(y=>`<button class="chip ${S.finYear===y?"on":""}" data-fy="${y}">${y==="todos"?"Todos os anos":y}</button>`).join("")}</div>
-    <div class="card saldo">
-      <div class="fin-total">
-        <div><div class="eyebrow">Saldo atual</div><div class="big num ${saldo<0?"neg":"pos"}">${money(saldo)}</div><div class="muted">${todos?"Saldo dos anos anteriores mais o recebido das reservas, menos as despesas":"Recebido das reservas menos as despesas"}</div></div>
-        <div class="saldo-grid">
-          ${todos?`<div style="grid-column:1/-1"><span class="lbl">${ic("inbox",15)}Saldo dos anos anteriores</span><b class="num" style="color:${ant<0?"var(--bad)":"var(--ink)"}">${money(ant)}</b></div>`:""}
-          <div><span class="lbl">${ic("wallet",15)}Recebido</span><b class="num" style="color:var(--ok)">${money(pago)}</b></div>
-          <div><span class="lbl">${ic("receipt",15)}Despesas</span><b class="num" style="color:var(--bad)">− ${money(desp)}</b></div>
-        </div>
+  const bloco=(cor,icone,nome,valor,cls="")=>`<div class="gasto-g ${cls}" style="--fc:var(${cor})"><span class="lbl">${ic(icone,16)}${nome}</span><b class="num">${valor}</b></div>`;
+  /* a cor da tela segue o saldo do filtro escolhido: verde se positivo, vermelho se negativo */
+  v.innerHTML=`<div class="painel" style="--fc:var(${saldo<0?"--bad":"--ok"})">
+    <section class="hero">
+      ${finEscolha()}
+      <p class="hero-rot"><i class="dot"></i>Saldo atual</p>
+      ${heroValor(saldo)}
+      <p class="hero-nota">${todos?"Saldo dos anos anteriores mais o recebido das reservas, menos as despesas":"Recebido das reservas menos as despesas"}</p>
+      <div class="chips">${["todos",...years].map(y=>`<button class="chip ${S.finYear===y?"on":""}" data-fy="${y}">${y==="todos"?"Todos os anos":y}</button>`).join("")}</div>
+    </section>
+    <section class="sec">
+      <div class="gasto saldo-de">
+        ${todos?bloco("--ink-3","inbox","Saldo dos anos anteriores",money(ant),"larga"):""}
+        ${bloco("--ok","wallet","Recebido",money(pago))}
+        ${bloco("--bad","receipt","Despesas","− "+money(desp))}
       </div>
-      <div class="rate-line" style="border-top:1px solid var(--line-2)">${ic("info",18)}<span>Saldo previsto, se todas as reservas forem pagas: <b class="num">${money(previsto)}</b></span></div>
-    </div>
-    <div class="card">
-      <div class="fin-total">
-        <div><div class="eyebrow">Valor total das reservas</div><div class="big num">${money(total)}</div><div class="muted">${plural(bs.length,"reserva")} · ${plural(bs.reduce((s,b)=>s+b.nights,0),"diária")}</div></div>
+      ${ajuda("previstoAberto","Saldo previsto",`Saldo previsto, se todas as reservas forem pagas: <b class="num">${money(previsto)}</b>`)}
+    </section>
+    <section class="sec sec-menor">
+      <div class="sec-head"><h2>Valor total das reservas</h2><b class="num sec-valor">${money(total)}</b></div>
+      <div class="reservas-v">
+        <p class="muted">${plural(bs.length,"reserva")} · ${plural(bs.reduce((s,b)=>s+b.nights,0),"diária")}</p>
         <div class="prog" title="${pct}% recebido"><i style="width:${pct}%"></i></div>
         <div class="fin-split">
           <div><span class="lbl"><i style="background:var(--ok)"></i>Recebido</span><b class="num" style="color:var(--ok)">${money(pago)}</b></div>
           <div><span class="lbl"><i style="background:var(--line)"></i>A receber</span><b class="num" style="color:${total-pago?"var(--warn)":"var(--ink-3)"}">${money(total-pago)}</b></div>
         </div>
       </div>
-      <div class="rate-line" style="border-top:1px solid var(--line-2)">${ic("bed",18)}<span>Diária atual: <b class="num">${money(S.config.dailyRate)}</b> por dia, por reserva</span></div>
-    </div>
-    <section class="sec">
+      ${ajuda("diariaAberta","Diária atual",`Diária atual: <b class="num">${money(S.config.dailyRate)}</b> por dia, por reserva`)}
+    </section>
+    <section class="sec sec-menor">
       <div class="sec-head"><h2>Por família</h2></div>
-      <div class="card">${S.config.families.map(f=>{
+      <div class="list">${S.config.families.map(f=>{
         const x=bs.filter(b=>b.familyId===f.id),t=x.reduce((s,b)=>s+b.amount,0),p=x.filter(b=>b.paid).reduce((s,b)=>s+b.amount,0);
         return `<div class="frow" style="--fc:${f.color}">
           <div class="frow-top"><i class="dot"></i><span class="nm">${esc(f.name)}</span><span class="vl num">${money(t)}</span></div>
@@ -595,12 +753,14 @@ function renderFinanceiro(v){
           <div class="frow-sub"><span>${plural(x.length,"reserva")} · ${plural(x.reduce((s,b)=>s+b.nights,0),"diária")}</span><span class="num">${t-p?`Pendente ${money(t-p)}`:t?"Tudo pago":"Sem reservas"}</span></div>
         </div>`}).join("")}</div>
     </section>
-    <section class="sec">
-      <div class="sec-head"><h2>Pagamentos pendentes</h2><span class="muted">${plural(pend.length,"reserva")}</span></div>
-      ${listOf(pend,"Tudo pago. Nenhuma pendência.","check")}
-    </section>`;
+    <section class="sec sec-menor">
+      ${pend.length?`<div class="pen ${S.pendAberto?"aberto":""}">
+        <h2><button class="pen-abre" data-ajuda="pendAberto" aria-expanded="${!!S.pendAberto}" aria-controls="aj-pendAberto">Pagamentos pendentes<span class="muted">${plural(pend.length,"reserva")}</span>${ic("right",16,2)}</button></h2>
+        <div class="ny-gaveta" id="aj-pendAberto"><div><div class="fer">${pend.map(b=>resLine(b,todos)).join("")}</div></div></div>
+      </div>`:`<div class="sec-head"><h2>Pagamentos pendentes</h2><span class="muted">Tudo pago</span></div>`}
+    </section></div>`;
+  bindAjuda(v);
   $$("[data-fy]",v).forEach(b=>b.onclick=()=>{S.finYear=b.dataset.fy;render()});
-  $$("[data-go]",v).forEach(b=>b.onclick=()=>{S.tab=b.dataset.go;render();window.scrollTo({top:0})});
   bindItems(v);
 }
 
@@ -618,26 +778,31 @@ function expItem(e){
     <span class="bk-side"><b class="num">${money(e.amount)}</b></span>
   </button>`;
 }
+/* valor em destaque no topo: a letra encolhe conforme o número de algarismos, para caber sempre em uma linha */
+function heroValor(n){const[cifra,abs]=money(Math.abs(n)).split(/\s/),num=(n<0?"−":"")+abs;return `<h2 class="hero-fam hero-valor num" style="--n:${num.length}"><small>${cifra}</small> ${num}</h2>`}
 function renderDespesas(v){
   S.expYear=S.expYear||"todos";
-  const all=S.expenses||[],years=[...new Set(all.map(e=>e.date.slice(0,4)))].sort();
+  const all=S.expenses||[],years=anosFiltro();
   const ex=S.expYear==="todos"?all:all.filter(e=>e.date.startsWith(S.expYear));
   const total=ex.reduce((s,e)=>s+e.amount,0);
   const byGroup=EXP_GROUPS.map(g=>[g,ex.filter(e=>(expType(e.typeId)?.group||"Outros")===g).reduce((s,e)=>s+e.amount,0)]);
   const GI={Serviços:"hammer",Compras:"cart",Contas:"receipt",Outros:"tag"};
-  v.innerHTML=`
-    ${years.length>1?`<div class="chips">${["todos",...years].map(y=>`<button class="chip ${S.expYear===y?"on":""}" data-ey="${y}">${y==="todos"?"Todos os anos":y}</button>`).join("")}</div>`:""}
-    <div class="card">
-      <div class="fin-total">
-        <div><div class="eyebrow">Total de despesas</div><div class="big num">${money(total)}</div><div class="muted">${plural(ex.length,"despesa")} com reparos, compras e contas do apartamento</div></div>
-        <div class="exp-groups">${byGroup.map(([g,s])=>`<div><span class="lbl">${ic(GI[g],15)}${g}</span><b class="num">${money(s)}</b></div>`).join("")}</div>
-      </div>
-    </div>
-    <section class="sec">
+  v.innerHTML=`<div class="painel" style="--fc:var(--bad)">
+    <section class="hero">
+      ${finEscolha()}
+      <p class="hero-rot"><i class="dot"></i>Total de despesas</p>
+      ${heroValor(total)}
+      <p class="hero-nota">${plural(ex.length,"despesa")} com reparos, compras e contas do apartamento</p>
+      <div class="chips">${["todos",...years].map(y=>`<button class="chip ${S.expYear===y?"on":""}" data-ey="${y}">${y==="todos"?"Todos os anos":y}</button>`).join("")}</div>
+    </section>
+    <section class="gasto">${byGroup.map(([g,s])=>`<div class="gasto-g ${s?"":"zero"}">
+      <span class="lbl">${ic(GI[g],16)}${g}</span><b class="num">${money(s)}</b>
+      <span class="gasto-b" aria-hidden="true"><i style="width:${total?s/total*100:0}%"></i></span></div>`).join("")}</section>
+    <section class="sec sec-menor">
       <div class="sec-head"><h2>Lançamentos</h2><span class="muted">${plural(ex.length,"despesa")}</span></div>
-      ${ex.length?`<div class="list card">${ex.map(expItem).join("")}</div>`
+      ${ex.length?`<div class="lanc">${ex.map(expItem).join("")}</div>`
         :`<div class="card empty"><span class="ei">${ic("receipt",22)}</span>Nenhuma despesa registrada.${S.me?"<br>Toque em Nova despesa para lançar a primeira.":""}</div>`}
-    </section>`;
+    </section></div>`;
   $$("[data-ey]",v).forEach(b=>b.onclick=()=>{S.expYear=b.dataset.ey;render()});
   $$("[data-exp]",v).forEach(b=>b.onclick=()=>openExpenseDetail(b.dataset.exp));
 }
@@ -732,98 +897,102 @@ function openExpense(e=null){
 /* =========================================================
    Ajustes (administrador)
    ========================================================= */
+/* cada assunto é uma gaveta fechada, com o resumo ao lado do título */
+const ajSecao=(chave,titulo,resumo,corpo)=>`<div class="pen ${S[chave]?"aberto":""}">
+      <h2><button class="pen-abre" data-ajuda="${chave}" aria-expanded="${!!S[chave]}" aria-controls="aj-${chave}">${titulo}<span class="muted">${resumo}</span>${ic("right",16,2)}</button></h2>
+      <div class="ny-gaveta" id="aj-${chave}"><div><div class="aj-corpo">${corpo}</div></div></div>
+    </div>`;
+const ajNum=(id,rotulo,valor,attrs)=>`<label class="aj-linha"><span>${rotulo}</span><input type="number" id="${id}" value="${valor}" ${attrs}></label>`;
 function renderAdmin(v){
-  const c=S.config;
-  v.innerHTML=`
-    <section class="sec">
-      <div class="sec-head"><h2>Cobrança e regras</h2></div>
-      <div class="card">
-        <div class="setting">
-          <label class="field"><span>Valor da diária (R$)</span><input type="number" min="0" step="1" id="cfgRate" value="${c.dailyRate}" inputmode="decimal"></label>
-          <div class="row2">
-            <label class="field" style="grid-column:1/-1"><span>Máx. de marcações futuras em aberto (total)</span><input type="number" min="0" max="50" step="1" id="cfgMaxTotal" value="${c.maxTotal??2}" inputmode="numeric"></label>
-            <label class="field"><span>Máx. em aberto: tempo comum</span><input type="number" min="0" max="50" step="1" id="cfgMaxCommon" value="${c.maxCommon??2}" inputmode="numeric"></label>
-            <label class="field"><span>Máx. em aberto: feriados</span><input type="number" min="0" max="50" step="1" id="cfgMaxHoliday" value="${c.maxHoliday??2}" inputmode="numeric"></label>
-          </div>
-          <p class="muted">Por família. Uma reserva que inclui qualquer feriado (da entrada à saída) conta como feriado. Use 0 para não limitar.</p>
-          <div class="row2">
-            <label class="field"><span>Máx. de diárias por estadia</span><input type="number" min="0" max="50" step="1" id="cfgMaxNightsCommon" value="${c.maxNightsCommon??10}" inputmode="numeric"></label>
-            <label class="field"><span>Máx. de diárias: jan. e jul.</span><input type="number" min="0" max="50" step="1" id="cfgMaxNightsPeak" value="${c.maxNightsPeak??6}" inputmode="numeric"></label>
-          </div>
-          <p class="muted">Vale para qualquer estadia, com ou sem feriado. Em janeiro e julho vale o limite menor. Use 0 para não limitar.</p>
-          <label class="field"><span>Máx. de dias (diárias) por família no ano</span><input type="number" min="0" max="366" step="1" id="cfgMaxDaysYear" value="${maxDaysYear()}" inputmode="numeric"></label>
-          <p class="muted">Soma todas as reservas da família no ano, já feitas e futuras. Ao chegar nesse total, ela não marca mais naquele ano. Use 0 para não limitar.</p>
-          <label class="check"><input type="checkbox" id="cfgOverlap" ${c.allowOverlap?"checked":""}>Permitir duas famílias no mesmo período</label>
-          <p class="muted">A nova diária vale só para reservas feitas depois da mudança.</p>
-          <label class="field"><span>Saldo dos anos anteriores (R$)</span><input type="number" step="0.01" id="cfgSaldoAnt" value="${saldoAnterior()}" inputmode="decimal"></label>
-          <p class="muted">Dinheiro que já estava em caixa antes dos lançamentos do app. Entra só no saldo de "Todos os anos" no Financeiro.</p>
-          <button class="btn" id="saveCfg" style="align-self:flex-start">Salvar cobrança e regras</button>
+  const c=S.config,ny=NY();
+  S.famTab=Math.min(Math.max(0,S.famTab||0),c.families.length-1);
+  const limite='min="0" max="50" step="1" inputmode="numeric"';
+  const cobranca=`
+        <div class="aj-grupo"><h3>Valores</h3>
+          ${ajNum("cfgRate","Valor da diária (R$)",c.dailyRate,'min="0" step="1" inputmode="decimal"')}
+          ${ajNum("cfgSaldoAnt","Saldo dos anos anteriores (R$)",saldoAnterior(),'step="0.01" inputmode="decimal"')}
+          ${ajuda("ajInfoValores","Como esses valores contam","A nova diária vale só para reservas feitas depois da mudança. O saldo dos anos anteriores é o dinheiro que já estava em caixa antes do app e entra só em “Todos os anos”, no Financeiro.")}
         </div>
-      </div>
-    </section>
-    <section class="sec">
-      <div class="sec-head"><h2>Famílias e integrantes</h2><button class="link" id="addFam">${ic("plus",16)} Adicionar</button></div>
-      ${(()=>{S.famTab=Math.min(Math.max(0,S.famTab||0),c.families.length-1);return ""})()}
-      <div class="seg seg-scroll" id="famTabs" role="tablist">${c.families.map((f,i)=>`<button type="button" role="tab" class="${i===S.famTab?"on":""}" data-ftab="${i}" style="--fc:${f.color}"><i class="dot"></i><span>${esc(f.name.split(" ")[0])}</span></button>`).join("")}</div>
-      <div class="card" id="famEdit">${c.families.map((f,i)=>`
-        <div class="setting ${i===S.famTab?"":"hidden"}" data-i="${i}" data-color="${f.color}" role="tabpanel">
-          <div class="row2" style="grid-template-columns:minmax(0,1fr) auto;align-items:end">
-            <label class="field"><span>Nome da família</span><input id="famName${i}" data-k="name" value="${esc(f.name)}"></label>
-            <button class="btn danger sm" data-rmfam="${i}" style="height:46px" aria-label="Remover família">${ic("trash",18)}</button>
-          </div>
-          <div class="field"><span>Cor</span><div class="swatches">${PALETTE.concat(PALETTE.includes(f.color.toUpperCase())?[]:[f.color]).map(col=>`<button type="button" style="--sw:${col}" class="${col.toUpperCase()===f.color.toUpperCase()?"on":""}" data-sw="${col}" aria-label="Cor ${col}"></button>`).join("")}</div></div>
-          <label class="field"><span>Integrantes (um por linha) · <span class="muted" data-count>${plural(f.members.length,"integrante")}</span></span><textarea id="famMembers${i}" rows="${Math.max(4,Math.min(10,f.members.length+1))}" data-k="members" placeholder="Ex.: Tio João">${esc(f.members.join("\n"))}</textarea></label>
-        </div>`).join("")}
-      </div>
-      <button class="btn" id="saveFams" style="align-self:flex-start">Salvar famílias</button>
-    </section>
-    <section class="sec">
-      <div class="sec-head"><h2>Sequência do Réveillon</h2></div>
-      <div class="card"><div class="setting">
-        <div class="field"><span>Ordem das famílias</span><div id="nyOrder">${NY().order.map((id,i,arr)=>`<div class="ord-row" data-id="${id}" style="--fc:${fam(id).color}">
-          <span class="num muted" style="width:18px">${i+1}</span><i class="dot"></i><span style="flex:1;font-weight:700">${esc(fam(id).name)}</span>
-          <button class="ibtn" data-up="${i}" ${i===0?"disabled":""} aria-label="Subir">${ic("left",16)}</button>
-          <button class="ibtn" data-down="${i}" ${i===arr.length-1?"disabled":""} aria-label="Descer">${ic("right",16)}</button></div>`).join("")}
-          ${S.config.families.filter(f=>!NY().order.includes(f.id)).map(f=>`<div class="ord-row" style="--fc:${f.color}"><span class="num muted" style="width:18px">–</span><i class="dot"></i><span style="flex:1;font-weight:700">${esc(f.name)}</span><button class="btn ghost sm" data-addord="${f.id}">Incluir</button></div>`).join("")}
-        </div></div>
-        <div class="row2">
-          <label class="field"><span>Ano de referência</span><input type="number" id="nyAnchorYear" min="2000" max="2100" value="${NY().anchorYear}" inputmode="numeric"></label>
-          <label class="field"><span>Família desse Réveillon</span><select id="nyAnchorFam">${NY().order.map(id=>`<option value="${id}" ${id===NY().anchorFamily?"selected":""}>${esc(fam(id).name)}</option>`).join("")}</select></label>
+        <div class="aj-grupo"><h3>Reservas futuras por família</h3>
+          ${ajNum("cfgMaxTotal","Máximo no total",c.maxTotal??2,limite)}
+          ${ajNum("cfgMaxCommon","Máximo em tempo comum",c.maxCommon??2,limite)}
+          ${ajNum("cfgMaxHoliday","Máximo em feriados",c.maxHoliday??2,limite)}
+          ${ajuda("ajInfoLimites","Como conta o limite","Uma reserva que inclui qualquer feriado, da entrada à saída, conta como feriado. Use 0 para não limitar.")}
         </div>
-        <p class="muted">Ex.: Réveillon de ${NY().anchorYear} → ${NY().anchorYear+1} foi da família ${esc(fam(NY().anchorFamily).name)}. Os anos seguintes seguem a ordem acima. Trocas são registradas no Painel.</p>
-        <button class="btn" id="saveNY" style="align-self:flex-start">Salvar sequência</button>
-      </div></div>
+        <div class="aj-grupo"><h3>Diárias</h3>
+          ${ajNum("cfgMaxNightsCommon","Máximo por estadia",c.maxNightsCommon??10,limite)}
+          ${ajNum("cfgMaxNightsPeak","Máximo em janeiro e julho",c.maxNightsPeak??6,limite)}
+          ${ajNum("cfgMaxDaysYear","Máximo por família no ano",maxDaysYear(),'min="0" max="366" step="1" inputmode="numeric"')}
+          ${ajuda("ajInfoDiarias","Como contam as diárias","O máximo por estadia vale com ou sem feriado. O do ano soma todas as reservas da família, já feitas e futuras; ao chegar nele, ela não marca mais naquele ano. Use 0 para não limitar.")}
+        </div>
+        <label class="aj-linha aj-marca"><span>Permitir duas famílias no mesmo período</span><input type="checkbox" id="cfgOverlap" ${c.allowOverlap?"checked":""}></label>
+        <button class="btn" id="saveCfg">Salvar cobrança e regras</button>`;
+  const familias=`
+        <div class="seg seg-scroll" id="famTabs" role="tablist">${c.families.map((f,i)=>`<button type="button" role="tab" class="${i===S.famTab?"on":""}" data-ftab="${i}" style="--fc:${f.color}"><i class="dot"></i><span>${esc(f.name.split(" ")[0])}</span></button>`).join("")}</div>
+        <div id="famEdit">${c.families.map((f,i)=>`
+          <div class="aj-fam ${i===S.famTab?"":"hidden"}" data-i="${i}" data-color="${f.color}" style="--fc:${f.color}" role="tabpanel">
+            <div class="aj-nome">
+              <label class="field"><span>Nome da família</span><input id="famName${i}" data-k="name" value="${esc(f.name)}"></label>
+              <button class="btn danger" data-rmfam="${i}" aria-label="Remover família">${ic("trash",16)}</button>
+            </div>
+            <div class="field"><span>Cor</span><div class="swatches">${PALETTE.concat(PALETTE.includes(f.color.toUpperCase())?[]:[f.color]).map(col=>`<button type="button" style="--sw:${col}" class="${col.toUpperCase()===f.color.toUpperCase()?"on":""}" data-sw="${col}" aria-label="Cor ${col}"></button>`).join("")}</div></div>
+            <label class="field"><span>Integrantes (um por linha) · <span class="muted" data-count>${plural(f.members.length,"integrante")}</span></span><textarea id="famMembers${i}" rows="${Math.max(4,Math.min(10,f.members.length+1))}" data-k="members" placeholder="Ex.: Tio João">${esc(f.members.join("\n"))}</textarea></label>
+          </div>`).join("")}
+        </div>
+        <div class="aj-botoes"><button class="btn" id="saveFams">Salvar famílias</button><button class="btn ghost" id="addFam">${ic("plus",16)}Adicionar</button></div>`;
+  const reveillon=`
+        <div class="aj-grupo" id="nyOrder"><h3>Ordem das famílias</h3>${ny.order.map((id,i,arr)=>`
+          <div class="aj-linha" data-id="${id}" style="--fc:${fam(id).color}"><span class="num aj-pos">${i+1}</span><i class="dot"></i><span>${esc(fam(id).name)}</span>
+            <button class="ibtn" data-up="${i}" ${i===0?"disabled":""} aria-label="Subir">${ic("left",16)}</button>
+            <button class="ibtn" data-down="${i}" ${i===arr.length-1?"disabled":""} aria-label="Descer">${ic("right",16)}</button></div>`).join("")}
+          ${c.families.filter(f=>!ny.order.includes(f.id)).map(f=>`<div class="aj-linha" style="--fc:${f.color}"><span class="num aj-pos">–</span><i class="dot"></i><span>${esc(f.name)}</span><button class="btn ghost" data-addord="${f.id}">Incluir</button></div>`).join("")}
+        </div>
+        <div class="aj-grupo"><h3>Ponto de partida</h3>
+          ${ajNum("nyAnchorYear","Ano de referência",ny.anchorYear,'min="2000" max="2100" inputmode="numeric"')}
+          <label class="aj-linha"><span>Família desse Réveillon</span><select id="nyAnchorFam">${ny.order.map(id=>`<option value="${id}" ${id===ny.anchorFamily?"selected":""}>${esc(fam(id).name)}</option>`).join("")}</select></label>
+          ${ajuda("ajInfoNY","Como a sequência é calculada",`O Réveillon de ${ny.anchorYear} → ${ny.anchorYear+1} foi da família ${esc(fam(ny.anchorFamily).name)}. Os anos seguintes seguem a ordem acima. Trocas são registradas no Painel.`)}
+        </div>
+        <button class="btn" id="saveNY">Salvar sequência</button>`;
+  const tipos=S.expenseTypes||[];
+  const tiposHtml=`<div class="aj-grupo">${tipos.map(t=>`<div class="aj-linha"><span class="aj-ic">${ic(t.icon,16)}</span>
+          <span>${esc(t.name)} <small>${esc(t.group)}${t.createdBy?" · "+esc(nomeDe(t.createdBy)):""}</small></span>
+          <button class="btn danger" data-deltype="${t.id}" aria-label="Excluir tipo">${ic("trash",16)}</button></div>`).join("")}
+          ${ajuda("ajInfoTipos","O que acontece ao excluir","Excluir um tipo não apaga as despesas já lançadas com ele.")}</div>`;
+  const logins=`<div class="aj-grupo">${S.accounts.map(a=>`<div class="aj-linha"><span class="aj-ic">${ic(a.role==="admin"?"shield":"pen",16)}</span>
+          <span>${esc(a.name)} <small>${ROLE_NAME[a.role]} · usuário ${esc(a.username)}${a.active?"":" · ainda não ativado"}</small></span>
+          <button class="btn ghost" data-acc="${a.role}">Editar</button></div>`).join("")}
+          ${ajuda("ajInfoLogins","Quem pode alterar",`Qualquer pessoa com o link vê a agenda. Só esses dois logins fazem alterações. ${ROLE_NAME.admin}: reservas, pagamentos, famílias, diária e logins. ${ROLE_NAME.editor}: marca, edita e cancela reservas.`)}</div>`;
+  v.innerHTML=`<div class="painel ajustes" style="--fc:var(--accent)">
+    <section class="hero">
+      <p class="hero-rot"><i class="dot"></i>Valor da diária</p>
+      ${heroValor(c.dailyRate)}
+      <p class="hero-nota">Por dia, por reserva</p>
+      <button class="hero-btn" id="mudarDiaria">Alterar valor ${ic("right",16)}</button>
     </section>
-    ${(S.expenseTypes||[]).length?`<section class="sec">
-      <div class="sec-head"><h2>Tipos de despesa criados</h2></div>
-      <div class="card">${S.expenseTypes.map(t=>`<div class="acc-row"><span class="ex-ic">${ic(t.icon,20)}</span>
-        <div class="acc-main"><b>${esc(t.name)}</b><span>${esc(t.group)}${t.createdBy?" · criado por "+esc(t.createdBy):""}</span></div>
-        <button class="btn danger sm" data-deltype="${t.id}" aria-label="Excluir tipo">${ic("trash",16)}</button></div>`).join("")}</div>
-      <p class="muted">Excluir um tipo não apaga as despesas já lançadas com ele.</p>
-    </section>`:""}
-    <section class="sec">
-      <div class="sec-head"><h2>Logins</h2></div>
-      <div class="card">
-        ${S.accounts.map(a=>`<div class="acc-row">
-          <span class="acc-ic">${ic(a.role==="admin"?"shield":"pen",20)}</span>
-          <div class="acc-main"><b>${esc(a.name)} <span class="pill ${a.role==="admin"?"acc":"mute"}" style="margin-left:4px">${ROLE_NAME[a.role]}</span></b>
-            <span>Usuário: <strong>${esc(a.username)}</strong>${a.active?"":" · ainda não ativado"}</span>
-            <span>${a.role==="admin"?"Reservas, pagamentos, famílias, diária e logins":"Marca, edita e cancela reservas"}</span></div>
-          <button class="btn ghost sm" data-acc="${a.role}">Editar</button>
-        </div>`).join("")}
-      </div>
-      <p class="muted" style="display:flex;gap:6px;align-items:flex-start">${ic("info",16)}<span>Qualquer pessoa com o link vê a agenda. Só esses dois logins podem fazer alterações.</span></p>
-    </section>`;
+    <div class="aj-lista">
+      ${ajSecao("ajCobranca","Cobrança e regras","",cobranca)}
+      ${ajSecao("ajFamilias","Famílias e integrantes",plural(c.families.length,"família"),familias)}
+      ${ajSecao("ajReveillon","Sequência do Réveillon","",reveillon)}
+      ${tipos.length?ajSecao("ajTipos","Tipos de despesa criados",plural(tipos.length,"tipo"),tiposHtml):""}
+      ${ajSecao("ajLogins","Logins",plural(S.accounts.length,"login"),logins)}
+    </div></div>`;
+  bindAjuda(v);
+  /* com algo digitado e ainda não salvo, a atualização automática espera (ver o fim do arquivo) */
+  $(".ajustes",v).addEventListener("input",()=>{S.ajSujo=true});
+  $("#mudarDiaria").onclick=()=>{
+    if(!S.ajCobranca) $('[data-ajuda="ajCobranca"]',v).click();
+    setTimeout(()=>{const i=$("#cfgRate");if(i){i.scrollIntoView({block:"center",behavior:"smooth"});i.focus({preventScroll:true});i.select()}},280);
+  };
 
   $("#saveCfg").onclick=async()=>{
-    try{await api("config",{method:"PUT",body:{...S.config,dailyRate:Number($("#cfgRate").value),maxTotal:Number($("#cfgMaxTotal").value),maxCommon:Number($("#cfgMaxCommon").value),maxHoliday:Number($("#cfgMaxHoliday").value),maxNightsCommon:Number($("#cfgMaxNightsCommon").value),maxNightsPeak:Number($("#cfgMaxNightsPeak").value),maxDaysYear:Number($("#cfgMaxDaysYear").value),saldoAnterior:Number($("#cfgSaldoAnt").value),allowOverlap:$("#cfgOverlap").checked}});toast("Cobrança e regras salvas");await refresh()}catch(e){toast(e.message,"info")}
+    try{await api("config",{method:"PUT",body:{...S.config,dailyRate:Number($("#cfgRate").value),maxTotal:Number($("#cfgMaxTotal").value),maxCommon:Number($("#cfgMaxCommon").value),maxHoliday:Number($("#cfgMaxHoliday").value),maxNightsCommon:Number($("#cfgMaxNightsCommon").value),maxNightsPeak:Number($("#cfgMaxNightsPeak").value),maxDaysYear:Number($("#cfgMaxDaysYear").value),saldoAnterior:Number($("#cfgSaldoAnt").value),allowOverlap:$("#cfgOverlap").checked}});toast("Cobrança e regras salvas");S.ajSujo=false;await refresh()}catch(e){toast(e.message,"info")}
   };
   const readFams=()=>$$("#famEdit [data-i]").map(el=>{
     const f=S.config.families[+el.dataset.i]||{};
     return{id:f.id,name:$('[data-k="name"]',el).value,color:el.dataset.color,members:$('[data-k="members"]',el).value.split("\n").map(s=>s.trim()).filter(Boolean)};
   });
   $$("[data-sw]",v).forEach(b=>b.onclick=()=>{const box=b.closest("[data-i]");box.dataset.color=b.dataset.sw;$$("[data-sw]",box).forEach(x=>x.classList.toggle("on",x===b));
-    const tab=$(`[data-ftab="${box.dataset.i}"]`,v);if(tab)tab.style.setProperty("--fc",b.dataset.sw)});
+    const tab=$(`[data-ftab="${box.dataset.i}"]`,v);if(tab)tab.style.setProperty("--fc",b.dataset.sw);box.style.setProperty("--fc",b.dataset.sw);S.ajSujo=true});
   /* abas das famílias: troca sem recarregar, para não perder o que foi digitado */
   $$("[data-ftab]",v).forEach(t=>t.onclick=()=>{S.famTab=+t.dataset.ftab;
     $$("[data-ftab]",v).forEach(x=>x.classList.toggle("on",x===t));
@@ -831,16 +1000,16 @@ function renderAdmin(v){
   $$("#famEdit [data-i]",v).forEach(p=>{const i=p.dataset.i,tab=$(`[data-ftab="${i}"] span`,v);
     $('[data-k="name"]',p).oninput=e=>{if(tab)tab.textContent=e.target.value.split(" ")[0]||"Família"};
     $('[data-k="members"]',p).oninput=e=>{$("[data-count]",p).textContent=plural(e.target.value.split("\n").map(s=>s.trim()).filter(Boolean).length,"integrante")}});
-  $("#saveFams").onclick=async()=>{try{await api("config",{method:"PUT",body:{...S.config,families:readFams()}});toast("Famílias salvas");await refresh()}catch(e){toast(e.message,"info")}};
+  $("#saveFams").onclick=async()=>{try{await api("config",{method:"PUT",body:{...S.config,families:readFams()}});toast("Famílias salvas");S.ajSujo=false;await refresh()}catch(e){toast(e.message,"info")}};
   $("#addFam").onclick=()=>{
     const used=S.config.families.map(f=>f.color.toUpperCase());
     S.config.families=[...readFams(),{id:"familia-"+Date.now().toString(36),name:"Nova família",color:PALETTE.find(p=>!used.includes(p))||PALETTE[0],members:[]}];
-    S.famTab=S.config.families.length-1;render();toast("Preencha e toque em Salvar famílias","info");
+    S.famTab=S.config.families.length-1;S.ajSujo=true;render();toast("Preencha e toque em Salvar famílias","info");
   };
   $$("[data-rmfam]",v).forEach(b=>{
     const i=+b.dataset.rmfam,f=S.config.families[i];
     if(S.allBookings.some(x=>x.familyId===f.id)){b.onclick=()=>toast("Essa família tem reservas e não pode ser removida","info");return}
-    armConfirm(b,"",()=>{const fs=readFams();fs.splice(i,1);S.config.families=fs;S.famTab=Math.max(0,i-1);render();toast("Toque em Salvar famílias para confirmar","info")});
+    armConfirm(b,"",()=>{const fs=readFams();fs.splice(i,1);S.config.families=fs;S.famTab=Math.max(0,i-1);S.ajSujo=true;render();toast("Toque em Salvar famílias para confirmar","info")});
   });
   $$("[data-acc]",v).forEach(b=>b.onclick=()=>openAccount(S.accounts.find(a=>a.role===b.dataset.acc)));
   $$("[data-deltype]",v).forEach(b=>armConfirm(b,"",async()=>{
@@ -848,12 +1017,12 @@ function renderAdmin(v){
   }));
   /* sequência do Réveillon */
   const ord=()=>$$("#nyOrder [data-id]").map(x=>x.dataset.id);
-  const mv=(i,d)=>{const o=ord();[o[i],o[i+d]]=[o[i+d],o[i]];S.newYear={...NY(),order:o};render()};
+  const mv=(i,d)=>{const o=ord();[o[i],o[i+d]]=[o[i+d],o[i]];S.newYear={...NY(),order:o};S.ajSujo=true;render()};
   $$("[data-up]",v).forEach(b=>b.onclick=()=>mv(+b.dataset.up,-1));
   $$("[data-down]",v).forEach(b=>b.onclick=()=>mv(+b.dataset.down,1));
-  $$("[data-addord]",v).forEach(b=>b.onclick=()=>{S.newYear={...NY(),order:[...ord(),b.dataset.addord]};render()});
+  $$("[data-addord]",v).forEach(b=>b.onclick=()=>{S.newYear={...NY(),order:[...ord(),b.dataset.addord]};S.ajSujo=true;render()});
   $("#saveNY").onclick=async()=>{
-    try{await api("newyear",{method:"PUT",body:{order:ord(),anchorYear:+$("#nyAnchorYear").value,anchorFamily:$("#nyAnchorFam").value}});toast("Sequência salva");await refresh()}
+    try{await api("newyear",{method:"PUT",body:{order:ord(),anchorYear:+$("#nyAnchorYear").value,anchorFamily:$("#nyAnchorFam").value}});toast("Sequência salva");S.ajSujo=false;await refresh()}
     catch(e){toast(e.message,"info")}
   };
 }
@@ -878,7 +1047,7 @@ function openCancel(b){
   const f=fam(b.familyId),days=Math.round((parse(b.checkIn)-parse(today()))/86400000);
   const free=days>=CANCEL_FREE_DAYS,blocked=free&&b.paid&&!isAdmin();
   const when=days>0?`<b>${plural(days,"dia")}</b> antes da entrada`:days===0?`A entrada é <b>hoje</b>`:`A estadia <b>já começou</b>`;
-  const msg=blocked?`<div class="rule-warn">${ic("info",18)}<span>Esta reserva já foi paga. Só o administrador pode cancelar sem custo, para devolver o valor.</span></div>`
+  const msg=blocked?`<div class="rule-warn">${ic("info",18)}<span>Esta reserva já foi paga. Só ${PESSOA.admin} pode cancelar sem custo, para devolver o valor.</span></div>`
     :free?`<div class="rule-ok">${ic("check",18,2.2)}<span>Cancelamento sem custo. A reserva sai da agenda, as datas ficam livres e a família não paga nada.</span></div>`
     :`<div class="rule-warn">${ic("info",18)}<span>Cancelamento com menos de ${CANCEL_FREE_DAYS} dias: a família paga todas as diárias, como se tivesse ido. As datas ficam livres e a reserva fica como pendência no financeiro.</span></div>`;
   openSheet(`${sheetHead("Cancelar reserva")}
@@ -911,7 +1080,6 @@ function openDetail(id){
       ${row("Entrada",dmw(b.checkIn))}
       ${row("Saída",dmw(b.checkOut))}
       ${row("Diárias",canSeeMoney()?`${b.nights} × ${money(b.rate)}`:String(b.nights))}
-      ${b.people?row("Pessoas",String(b.people)):""}
       ${row("Responsável",esc(b.responsible))}
       ${row("Quem vai",esc(b.guestNames))}
       ${row("Observações",esc(b.notes))}
@@ -994,7 +1162,7 @@ function openBooking(b=null,startDay=null){
       +(legacy?`<option value="${esc(legacy)}">${esc(legacy)} (fora da lista)</option>`:"");
     sel.value=(members.includes(respSel)||respSel===legacy)?respSel:(members.length===1?members[0]:"");
     respSel=sel.value;if(sel.value)$("#fResp").classList.remove("invalid");
-    hint.textContent=members.length?"":(isAdmin()?"Essa família ainda não tem integrantes. Cadastre em Ajustes → Famílias.":"Essa família ainda não tem integrantes cadastrados. Peça ao administrador para cadastrar.");
+    hint.textContent=members.length?"":(isAdmin()?"Essa família ainda não tem integrantes. Cadastre em Ajustes → Famílias.":`Essa família ainda não tem integrantes cadastrados. Peça a ${PESSOA.admin} para cadastrar.`);
   };
   $("#bkResp").onchange=e=>{respSel=e.target.value;$("#fResp").classList.remove("invalid")};
   const calc=()=>{const vi=$("#bkIn").value,vo=$("#bkOut").value,n=vi&&vo?nights(vi,vo):0;
@@ -1156,7 +1324,7 @@ function openLogin(){
   $("#loginForm").addEventListener("submit",async e=>{
     e.preventDefault();const btn=e.target.querySelector("button");btn.disabled=true;$("#loginErr").classList.add("hidden");
     try{const d=await api("login",{method:"POST",body:{username:$("#lgUser").value,password:$("#lgPass").value}});
-      setToken(d.token);closeSheet();await refresh();toast(`Olá, ${d.me.name.split(" ")[0]}`)}
+      setToken(d.token);closeSheet();await refresh();toast(`Olá, ${nomeDe(d.me.name).split(" ")[0]}`)}
     catch(err){$("#loginErr").textContent=err.message;$("#loginErr").classList.remove("hidden");btn.disabled=false}
   });
 }
@@ -1183,10 +1351,10 @@ function openMe(){
 
 /* ---------- logins (administrador) ---------- */
 function openAccount(a){
-  openSheet(`${sheetHead(a.role==="admin"?"Login do administrador":"Login do editor")}
+  openSheet(`${sheetHead(`Login de ${esc(a.name)}`)}
     <div class="form">
       <div id="uErr" class="err hidden"></div>
-      <label class="field"><span>Nome que aparece</span><input id="uName" value="${esc(a.name)}" placeholder="${a.role==="admin"?"Ex.: José":"Ex.: Tia Cleia"}"></label>
+      <label class="field"><span>Nome que aparece</span><input id="uName" value="${esc(a.name)}" placeholder="Ex.: ${PESSOA[a.role]}"></label>
       <label class="field"><span>Usuário</span><input id="uUser" value="${esc(a.username)}" autocapitalize="none" placeholder="ex.: editor"></label>
       <label class="field"><span>${a.active?"Nova senha":"Senha"}</span><input id="uPass" type="password" autocomplete="new-password" placeholder="${a.active?"Deixe vazio para manter a atual":"Mínimo 8 caracteres"}"></label>
       ${a.role==="admin"?`<label class="field"><span>Sua senha atual (para mudar usuário ou senha)</span><input id="uCur" type="password" autocomplete="current-password"></label>`:""}
@@ -1203,11 +1371,16 @@ function openAccount(a){
 /* =========================================================
    Início
    ========================================================= */
+async function iniciar(){
+  S.falhou=false;render();
+  try{await load()}catch(e){S.falhou=!S.config}
+  render();
+}
 (async()=>{
   S.token=store.get("apto_token");
-  const saved=store.get("apto_tab");if(saved&&TABS.some(t=>t[0]===saved))S.tab=saved;
-  try{await load();render()}
-  catch(e){$("#view").innerHTML=`<div class="card empty" style="margin-top:40px"><span class="ei">${ic("info",22)}</span>Não foi possível carregar a agenda.<button class="btn ghost sm" id="retryLoad">Tentar de novo</button></div>`;const r=$("#retryLoad");if(r)r.onclick=()=>location.reload()}
-  setInterval(()=>{if(!$(".sheet-bg"))refresh()},60000);
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$(".sheet-bg"))refresh()});
+  const saved=store.get("apto_tab");if(saved&&TABS.some(t=>t[0]===abaDe(saved)))S.tab=saved;
+  await iniciar();
+  const livre=()=>!$(".sheet-bg")&&!S.ajSujo; /* não atualiza por cima do que está sendo editado */
+  setInterval(()=>{if(livre())refresh()},60000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&livre())refresh()});
 })();

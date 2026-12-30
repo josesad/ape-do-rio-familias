@@ -3,8 +3,8 @@
 Sistema de agendamento do apartamento no Rio para as famílias (Maria José, Ângela Kadar, Cleia Said e Aloísio).
 
 ## O que tem
-- 📊 **Painel**: quem está no apê agora / próxima estadia, agendamentos e pessoas agendadas por família
-- 📅 **Calendário**: mês a mês, cada família com sua cor, dias passados mais claros e feriados destacados (nacionais, do Rio e datas de alta procura como Ano Novo, Carnaval e Natal — calculados automaticamente para qualquer ano)
+- 📊 **Painel**: quem está no apê agora / próxima estadia, próximas estadias, Réveillon e resumo por família
+- 📅 **Calendário**: mês a mês, cada família com sua cor, dias passados mais claros e feriados destacados (nacionais, do Rio e datas como Ano Novo, Carnaval e Natal, todos com o mesmo destaque — calculados automaticamente para qualquer ano), com os próximos feriados em um pop-up
 - 📝 **Reservas**: filtros (próximas, passadas, pendentes, por família)
 - 💰 **Financeiro**: diária de R$ 70, total gerado, recebido, a receber, por família e por ano
 - ⚙️ **Admin**: valor da diária, famílias (nome, cor, integrantes) e usuários
@@ -27,7 +27,7 @@ Sistema de agendamento do apartamento no Rio para as famílias (Maria José, Ân
 "Adicionar à tela de início" usa o ícone do Apê do Rio (`public/apple-touch-icon.png`, `icon-192.png`, `icon-512.png` e `manifest.webmanifest`).
 
 ## Despesas
-- Aba **Despesas** visível para todos (inclusive sem login); só admin e editor lançam, editam e excluem.
+- Fica no menu **Financeiro**, que deixa escolher entre **Saldo em conta** e **Despesas**. Visível para todos (inclusive sem login); só admin e editor lançam, editam e excluem.
 - Campos: tipo (lista com ícones — serviços, compras, contas — ou um tipo novo criado na hora), família que contratou, responsável (integrante da família), data, valor e observação.
 - O **Financeiro** mostra o **saldo atual** (recebido das reservas − despesas), o saldo previsto e o valor total das reservas.
 - Pagamentos de hospedagem: admin e editor confirmam; só o admin desfaz.
@@ -45,8 +45,8 @@ Sistema de agendamento do apartamento no Rio para as famílias (Maria José, Ân
 
 | Login | Pode |
 |---|---|
-| 👑 Administrador (`admin`) | tudo: reservas, confirmar pagamentos, diária, famílias e os dois logins |
-| ✏️ Editor (`editor`) | marcar, editar e cancelar reservas de qualquer família |
+| 👑 José Guilherme, administrador (`admin`) | tudo: reservas, confirmar pagamentos, diária, famílias e os dois logins |
+| ✏️ Regina, editora (`editor`) | marcar, editar e cancelar reservas de qualquer família |
 
 O nome, o usuário e a senha dos dois logins podem ser trocados na aba ⚙️ Admin.
 

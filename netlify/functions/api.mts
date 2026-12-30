@@ -16,7 +16,7 @@ interface Family { id: string; name: string; color: string; members: string[] }
 interface AppConfig { dailyRate: number; allowOverlap: boolean; families: Family[]; maxTotal?: number; maxCommon?: number; maxHoliday?: number; maxNightsCommon?: number; maxNightsPeak?: number; saldoAnterior?: number; maxDaysYear?: number }
 interface Account { role: Role; username: string; name: string; salt: string; hash: string; updatedAt: string }
 interface Booking {
-  id: string; familyId: string; responsible: string; people?: number | null; guestNames: string
+  id: string; familyId: string; responsible: string; guestNames: string
   checkIn: string; checkOut: string; nights: number; rate: number; amount: number
   paid: boolean; paidAt: string | null; paymentNote: string; notes: string
   createdBy: string; createdByName: string; createdAt: string; updatedAt: string
@@ -44,8 +44,8 @@ const DEFAULT_CONFIG: AppConfig = {
   ],
 }
 const SEED: Record<Role, { username: string; name: string; env: string }> = {
-  admin: { username: "admin", name: "Administrador", env: "ADMIN_PASSWORD" },
-  editor: { username: "editor", name: "Editor", env: "EDITOR_PASSWORD" },
+  admin: { username: "admin", name: "José Guilherme", env: "ADMIN_PASSWORD" },
+  editor: { username: "editor", name: "Regina", env: "EDITOR_PASSWORD" },
 }
 
 const store = () => getStore({ name: "apto-rio", consistency: "strong" })
@@ -279,9 +279,6 @@ async function validateBooking(input: any, cfg: AppConfig, ignoreId: string | un
         ? `Em janeiro e julho a estadia pode ter no máximo ${max} diárias. Esta tem ${nights}.`
         : `A estadia pode ter no máximo ${max} diárias. Esta tem ${nights}.` }
   }
-  // quantidade de pessoas deixou de ser pedida; mantém o valor só se vier
-  const people = input.people == null || input.people === "" ? null : Math.floor(Number(input.people))
-  if (people !== null && !(people >= 1 && people <= 30)) return { error: "Quantidade de pessoas inválida." }
   const responsible = String(input.responsible || "").trim().slice(0, 80)
   if (!responsible) return { error: "Selecione o responsável pela reserva." }
   // o responsável precisa ser integrante da família escolhida
@@ -366,7 +363,7 @@ async function validateBooking(input: any, cfg: AppConfig, ignoreId: string | un
   }
   return {
     data: {
-      familyId: fam.id, responsible, people, nights,
+      familyId: fam.id, responsible, nights,
       guestNames: String(input.guestNames || "").trim().slice(0, 500),
       notes: String(input.notes || "").trim().slice(0, 500),
       checkIn: input.checkIn, checkOut: input.checkOut,
@@ -559,7 +556,7 @@ export default async (req: Request, context: Context) => {
 
       if (action === "payment" && method === "POST") {
         const paid = !!body.paid
-        if (!paid && me.role !== "admin") return fail("Só o administrador pode desfazer um pagamento.", 403)
+        if (!paid && me.role !== "admin") return fail("Só José Guilherme pode desfazer um pagamento.", 403)
         if (paid && existing.paid) return fail("Esse pagamento já foi confirmado.")
         const upd: Booking = {
           ...existing, paid,
@@ -582,7 +579,7 @@ export default async (req: Request, context: Context) => {
         const days = nightsBetween(todayBR(), existing.checkIn)
         if (days >= CANCEL_FREE_DAYS) {
           if (existing.paid && me.role !== "admin")
-            return fail("Reserva já paga: só o administrador pode cancelar sem custo (para devolver o valor).", 403)
+            return fail("Reserva já paga: só José Guilherme pode cancelar sem custo (para devolver o valor).", 403)
           await store().delete(`bookings/${id}`)
           return json({ ok: true, free: true, days })
         }
@@ -607,14 +604,14 @@ export default async (req: Request, context: Context) => {
       }
       // excluir de vez (sem regra de cancelamento): só o administrador
       if (method === "DELETE") {
-        if (me.role !== "admin") return fail("Para cancelar, use o botão Cancelar (segue a regra dos 15 dias). Só o administrador exclui reservas.", 403)
+        if (me.role !== "admin") return fail("Para cancelar, use o botão Cancelar (segue a regra dos 15 dias). Só José Guilherme exclui reservas.", 403)
         await store().delete(`bookings/${id}`)
         return json({ ok: true })
       }
     }
 
     /* ---------- só administrador ---------- */
-    if (me.role !== "admin") return fail("Acesso restrito ao administrador.", 403)
+    if (me.role !== "admin") return fail("Acesso restrito a José Guilherme.", 403)
 
     if (resource === "expense-types" && id && method === "DELETE") {
       const types = await getExpenseTypes()
@@ -680,7 +677,7 @@ export default async (req: Request, context: Context) => {
       if ((otherAcc?.username ?? SEED[other].username) === username) return fail("Esse usuário já é usado pelo outro login.")
       const name = String(body.name ?? current?.name ?? SEED[role].name).trim().slice(0, 60) || SEED[role].name
       const pw = String(body.password || "")
-      if (!current && pw.length < MIN_PASSWORD) return fail(`Defina uma senha (mín. ${MIN_PASSWORD} caracteres) para ativar o editor.`)
+      if (!current && pw.length < MIN_PASSWORD) return fail(`Defina uma senha (mín. ${MIN_PASSWORD} caracteres) para ativar o login de Regina.`)
       if (pw && pw.length < MIN_PASSWORD) return fail(`Senha precisa ter pelo menos ${MIN_PASSWORD} caracteres.`)
       if (pw.length > 200) return fail("Senha longa demais (máx. 200 caracteres).")
       // mudar o login do administrador (usuário ou senha) pede a senha atual: um token roubado não basta
@@ -688,7 +685,7 @@ export default async (req: Request, context: Context) => {
         const curKey = attemptKey("pw", "admin")
         const tries = await readAttempts(curKey)
         if (tries.n >= MAX_FAIL_IP) return fail(`Muitas tentativas erradas. Espere ${minutesLeft(tries)} minutos.`, 429)
-        if (!checkPassword(String(body.current || ""), me)) { await addAttempt(curKey); return fail("Para mudar o usuário ou a senha do administrador, informe a senha atual.") }
+        if (!checkPassword(String(body.current || ""), me)) { await addAttempt(curKey); return fail("Para mudar o usuário ou a senha de José Guilherme, informe a senha atual.") }
       }
       const upd: Account = { role, username, name, ...(pw ? hashPassword(pw) : { salt: current!.salt, hash: current!.hash }), updatedAt: now() }
       await store().setJSON(`accounts/${role}`, upd)
