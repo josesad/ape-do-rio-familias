@@ -581,6 +581,15 @@ function renderPainel(v){
 /* =========================================================
    Calendário
    ========================================================= */
+/* em que linha cada reserva fica na semana: a mesma do primeiro ao último dia (o da saída conta),
+   para a barra não pular quando uma família sai e outra chega no mesmo dia */
+function linhasDaSemana(ini){
+  const fim=addDays(ini,6),livre=[],linha={};
+  S.bookings.filter(b=>b.checkIn<=fim&&b.checkOut>=ini).sort((a,b)=>a.checkIn.localeCompare(b.checkIn)||a.checkOut.localeCompare(b.checkOut)).forEach(b=>{
+    let n=livre.findIndex(ate=>ate<b.checkIn);if(n<0)n=livre.length;
+    livre[n]=b.checkOut;linha[b.id]=n});
+  return linha;
+}
 function renderCalendario(v){
   if(!S.cal){const d=new Date();S.cal={y:d.getFullYear(),m:d.getMonth()}}
   const{y,m}=S.cal,first=new Date(y,m,1),t=today();
@@ -588,21 +597,25 @@ function renderCalendario(v){
   const cellsN=Math.ceil((first.getDay()+new Date(y,m+1,0).getDate())/7)*7;
   const title=first.toLocaleDateString("pt-BR",{month:"long"});
   const mStart=ymd(first),mEnd=ymd(new Date(y,m+1,1));
-  let cells="";
+  let cells="",linha={};
   for(let i=0;i<cellsN;i++){
     const d=new Date(start);d.setDate(start.getDate()+i);
     const s=ymd(d),inM=d.getMonth()===m,dow=d.getDay();
+    if(dow===0) linha=linhasDaSemana(s);
     const stays=bookingsOn(s),hs=holOn(s);
     /* dia da saída: prolongamento pontilhado na cor da família (sai nesse dia, a diária não conta) */
     const outs=S.bookings.filter(b=>b.checkOut===s),items=[...outs.map(b=>({b,out:true})),...stays.map(b=>({b,out:false}))];
-    const bars=items.slice(0,2).map(({b,out})=>{
+    const naLinha=[0,1].map(n=>items.find(x=>linha[x.b.id]===n)),extra=items.length-naLinha.filter(Boolean).length;
+    const bars=(naLinha[1]?naLinha:naLinha.slice(0,1)).map((x,n)=>{
+      if(!x) return n===0&&naLinha[1]?`<div class="bar vazia"></div>`:""; /* guarda o lugar da linha de cima */
+      const{b,out}=x;
       const f=fam(b.familyId);
       if(out){const isS=dow===0;
         return `<div class="bar out ${isS?"s":""}" style="--fc:${f.color}" title="Saída de ${esc(f.name)}"><span>${isS?esc(f.name.split(" ")[0])+" · ":""}saída</span></div>`}
       /* última diária sem fim arredondado: continua no pontilhado do dia da saída (exceto no sábado, fim da linha) */
       const isS=b.checkIn===s||dow===0, isE=dow===6;
       return `<div class="bar ${isS?"s":""} ${isE?"e":""}" style="--fc:${f.color}">${isS?esc(f.name.split(" ")[0]):"&nbsp;"}</div>`;
-    }).join("")+(items.length>2?`<div class="more">+${items.length-2}</div>`:"");
+    }).join("")+(extra>0?`<div class="more">+${extra}</div>`:"");
     const hol=hs.length&&inM?`<span class="hname">${esc(hs[0].short)}</span>`:"";
     cells+=`<button class="day ${inM?"":"out"} ${s<t?"past":""} ${s===t?"today":""} ${hs.length&&inM?"hol":""}" data-day="${s}" aria-label="${dmw(s)}${hs.length?" · "+esc(hs[0].name):""}"><span class="n num">${d.getDate()}</span>${bars}${hol}</button>`;
   }
