@@ -329,10 +329,10 @@ header.top,.painel{line-height:24px}
 /* cada bloco se enche do início ao fim, como uma barra de carregamento, e recomeça */
 .sk::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#C3CDD2 60%,#D3DBDF);transform:scaleX(0);transform-origin:left;animation:sk 1.8s cubic-bezier(.45,0,.25,1) var(--at,0s) infinite}
 /* nas listas, um item começa logo depois do outro */
-.esqueleto :is(.bk,.fer-l,.ny-row,.frow,.field):nth-child(2){--at:.12s}
-.esqueleto :is(.bk,.fer-l,.ny-row,.frow,.field):nth-child(3){--at:.24s}
-.esqueleto :is(.bk,.fer-l,.ny-row,.frow,.field):nth-child(4){--at:.36s}
-.esqueleto :is(.bk,.fer-l,.ny-row,.frow,.field):nth-child(n+5){--at:.48s}
+.esqueleto :is(.bk,.fer-l,.ny-row,.frow,.field,.pen):nth-child(2){--at:.12s}
+.esqueleto :is(.bk,.fer-l,.ny-row,.frow,.field,.pen):nth-child(3){--at:.24s}
+.esqueleto :is(.bk,.fer-l,.ny-row,.frow,.field,.pen):nth-child(4){--at:.36s}
+.esqueleto :is(.bk,.fer-l,.ny-row,.frow,.field,.pen):nth-child(n+5){--at:.48s}
 @media (prefers-reduced-motion:reduce){.sk::after{animation:none!important}}
 /* linha de texto: apoiada na base da letra, com a altura das maiúsculas, dentro da altura de linha de verdade */
 .sk-t{display:inline-block;height:.72em;border-radius:min(.2em,8px);vertical-align:baseline}
